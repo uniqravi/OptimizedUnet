@@ -1,0 +1,20 @@
+# IDE
+.idea/
+
+# Virtual environment
+venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Logs and W&B
+logs/
+wandb/
+wandb_gradient_logs/
+*.log
+
+# Large medical imaging files
+*.mha
+*.nii
+*.nii.gz

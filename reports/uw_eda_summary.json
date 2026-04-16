@@ -1,0 +1,161 @@
+{
+  "num_items": 274,
+  "label_shapes_seen": [
+    [
+      3,
+      80,
+      276,
+      276
+    ],
+    [
+      3,
+      144,
+      234,
+      234
+    ],
+    [
+      3,
+      144,
+      266,
+      266
+    ],
+    [
+      3,
+      144,
+      360,
+      310
+    ]
+  ],
+  "label_dtypes_seen": [
+    "uint8"
+  ],
+  "example_unique_values": [
+    {
+      "file": "/content/drive/MyDrive/AI_ML_CLass/Research/MRIRealTimeCancerSegment/data/uw-madison-gi-tract-image-prepared/labels/case101_day20.npy",
+      "per_channel_unique": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ]
+    },
+    {
+      "file": "/content/drive/MyDrive/AI_ML_CLass/Research/MRIRealTimeCancerSegment/data/uw-madison-gi-tract-image-prepared/labels/case101_day22.npy",
+      "per_channel_unique": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ]
+    },
+    {
+      "file": "/content/drive/MyDrive/AI_ML_CLass/Research/MRIRealTimeCancerSegment/data/uw-madison-gi-tract-image-prepared/labels/case101_day26.npy",
+      "per_channel_unique": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ]
+    },
+    {
+      "file": "/content/drive/MyDrive/AI_ML_CLass/Research/MRIRealTimeCancerSegment/data/uw-madison-gi-tract-image-prepared/labels/case101_day32.npy",
+      "per_channel_unique": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ]
+    },
+    {
+      "file": "/content/drive/MyDrive/AI_ML_CLass/Research/MRIRealTimeCancerSegment/data/uw-madison-gi-tract-image-prepared/labels/case102_day0.npy",
+      "per_channel_unique": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ]
+    }
+  ],
+  "dataset_total_voxels_per_class": 3186782784,
+  "dataset_pos_counts_per_class": [
+    21933578,
+    20080562,
+    11121847
+  ],
+  "dataset_neg_counts_per_class": [
+    3164849206,
+    3166702222,
+    3175660937
+  ],
+  "dataset_union_pos_voxels": 53080152,
+  "dataset_union_ratio": 0.016656344532329444,
+  "dataset_overlap_pos_voxels": 55835,
+  "dataset_overlap_ratio": 1.7520805082898302e-05,
+  "bce_pos_weight": [
+    50.0,
+    50.0,
+    50.0
+  ],
+  "per_volume_union_ratio_quantiles": {
+    "p10": 0.00900292463162087,
+    "p50": 0.016061751339501634,
+    "p90": 0.026740988985621956
+  },
+  "per_volume_class_ratio_quantiles": {
+    "class_0": {
+      "p10": 0.00302068657496309,
+      "p50": 0.006313598086033068,
+      "p90": 0.011871342960778668
+    },
+    "class_1": {
+      "p10": 0.0028995676063592567,
+      "p50": 0.005949692160260449,
+      "p90": 0.010939992917758056
+    },
+    "class_2": {
+      "p10": 0.001850784850969151,
+      "p50": 0.0030771340161179894,
+      "p90": 0.006044481504513165
+    }
+  }
+}

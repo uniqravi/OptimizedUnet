@@ -1,0 +1,113 @@
+# ============================================================================
+# Configuration: UW-Madison GI Tract Image Segmentation
+# ============================================================================
+# Dataset: https://www.kaggle.com/competitions/uw-madison-gi-tract-image-segmentation
+# Classes: 3 multi-label (large_bowel, small_bowel, stomach) — sigmoid, overlapping
+# Input: 3D NIfTI volumes (converted from 2D PNG slices)
+# Image size: Variable H=234-360, W=234-310, D=80-144
+# Pixel spacing: 1.50-1.63mm in-plane (from PNG filenames), ~3mm inter-slice (MR-Linac acquisition, per Kaggle dataset description)
+# ============================================================================
+
+# Model Selection
+model_type: se_with_res
+in_channels: 1
+num_classes: 3  # large_bowel, small_bowel, stomach (multi-label, no background channel)
+encoder_channels: [32, 64, 128, 256, 320]
+norm_type: batch
+num_res_blocks: 2
+skip_mode: fusion
+
+# UW-Madison: stacked PNG slices — no Z spacing metadata.
+# stem_kernel_size: null → isotropic Conv3d(3,3,3) stem, no anisotropic compensation.
+# (stem_stride is irrelevant when stem_kernel_size is null)
+stem_kernel_size: null
+target_spacing: null
+
+# Training
+num_epochs: 300
+batch_size: 2
+num_samples: 4
+gradient_accumulation_steps: 1
+max_grad_norm: 5.0
+crop_class_probs: [0.25, 0.27, 0.48]
+class_balanced_crop: true
+
+# ============================================
+# Optimizer (AdamW)
+# ============================================
+optimizer: "adamw"
+learning_rate: 0.001
+weight_decay: 0.0001
+betas: [0.9, 0.999]
+
+# ============================================
+# Learning Rate Scheduler
+# ============================================
+lr_scheduler: "poly"
+warmup_epochs: 5
+min_lr: 0.0000001
+
+# Loss Function
+loss_type: hybrid
+multi_label: true  # sigmoid + BCE for overlapping organs
+loss_dice_weight: 0.8
+loss_ce_weight: 0.2
+loss_dice_smooth: 1e-3
+bce_pos_weight: [12.01, 12.56, 16.90]
+#class_weights: None  # [large_bowel, small_bowel, stomach] — equal weight
+loss_ignore_background: false  # no background channel in multi-label mode
+label_smoothing: 0.0  # label smoothing not used with BCE
+
+# Data
+patch_size: [64, 192, 192]      # D=64 (safe for min depth 80), H/W=192 (covers most images)
+val_patch_size: [64, 192, 192]
+train_val_split: 0.8
+use_augmentation: true
+num_workers: 4
+pin_memory: true
+prefetch_factor: 2
+augmentation_preset: strong
+
+
+# Validation
+use_sliding_window_val: true
+sw_batch_size: 4
+sw_overlap: 0.5
+
+# Logging
+log_dir: ./experiments
+experiment_name: uw_madison_gi_tract
+log_interval: 10
+val_interval: 1
+save_interval: 10
+save_best_only: true
+resume_from:
+epoch_fresh_start: false
+
+# Hardware
+device: cuda
+use_amp: true
+seed: 42
+
+# ============================================
+# WandB Logging
+# ============================================
+use_wandb: false
+wandb_project: "gi-tract-segmentation"
+wandb_entity:
+wandb_run_name:
+wandb_tags: ["gi-tract", "multi-label", "sigmoid", "with-res"]
+wandb_notes: "UW-Madison GI Tract - 3-class multi-label sigmoid segmentation"
+wandb_resume:
+wandb_log_images: true
+wandb_log_images_interval: 5
+wandb_max_images: 4
+wandb_num_slices: 5
+
+# ============================================================================
+# Deep Supervision
+# ============================================================================
+use_deep_supervision: false
+decoder_channels: [128, 64, 32]
+aux_loss_weights: [0.2, 0.3, 0.5]
+pretrained_checkpoint: null

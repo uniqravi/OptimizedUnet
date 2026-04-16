@@ -1,0 +1,125 @@
+# Phase 2: Lesion Detection Training Configuration
+# Use with: python examples/train_phase2_lesion_roi.py --config configs/lesion_config.yaml
+
+# ============================================
+# Model Selection
+# ============================================
+model_type: nas_discovered  # Options: se, gelan, channel_depth, nas_discovered (should match organ model)
+
+# ============================================
+# Model Architecture
+# ============================================
+in_channels: 1
+num_classes: 2  # Background + lesion
+encoder_channels: [64, 128, 256, 512]
+norm_type: batch
+
+# ============================================
+# Training
+# ============================================
+num_epochs: 200
+batch_size: 2
+num_samples: 6  # Patches per ROI
+gradient_accumulation_steps: 1
+max_grad_norm: 5.0
+
+# ============================================
+# Optimizer (AdamW)
+# ============================================
+optimizer: adamw
+learning_rate: 0.001
+weight_decay: 0.0001
+betas: [0.9, 0.999]
+
+# ============================================
+# Learning Rate Scheduler
+# ============================================
+lr_scheduler: cosine
+warmup_epochs: 5
+min_lr: 0.000001
+
+# ============================================
+# Loss (Hybrid: Dice + Cross-Entropy)
+# ============================================
+loss_type: hybrid
+loss_dice_weight: 0.7
+loss_ce_weight: 0.3
+loss_dice_smooth: 0.001
+class_weights: [0.1, 0.9]  # Background, lesion
+loss_ignore_background: true
+label_smoothing: 0.1  # Higher smoothing for challenging lesion task
+
+# ============================================
+# Data
+# ============================================
+patch_size: [64, 96, 96]  # Applied to ROI crops
+val_patch_size: [64, 96, 96]
+train_val_split: 0.8
+use_augmentation: true
+
+# Data Loading
+num_workers: 4
+pin_memory: true
+prefetch_factor: 2
+
+# ============================================
+# Validation
+# ============================================
+use_sliding_window_val: true
+sw_batch_size: 4
+sw_overlap: 0.5
+
+# ============================================
+# Logging and Checkpointing
+# ============================================
+log_dir: ./experiments
+experiment_name: phase2_lesion_roi_detection
+log_interval: 10
+val_interval: 1
+save_interval: 10
+save_best_only: true
+resume_from:
+epoch_fresh_start: false  # Set to true to reset epoch to 0 when resuming (transfer learning)
+
+# ============================================
+# Hardware
+# ============================================
+device: cuda
+use_amp: true
+seed: 42
+
+# ============================================
+# WandB Logging
+# ============================================
+use_wandb: false
+wandb_project: "pancreas-segmentation"
+wandb_entity:   # WandB entity (username/team), leave empty for default
+wandb_run_name:   # Custom run name (auto-generated if empty)
+wandb_tags: ["phase2", "lesion-detection"]
+wandb_notes: "Phase 2 lesion ROI detection training"
+wandb_resume:   # "allow", "must", "never", or run_id
+wandb_log_images: true
+wandb_log_images_interval: 5  # Log images every N epochs
+wandb_max_images: 4  # Max volumes to log per epoch
+wandb_num_slices: 5  # Slices to sample from each volume
+
+# ============================================
+# Lesion ROI Training (Phase 2 specific)
+# ============================================
+# ROI Configuration
+roi_margin: [16, 32, 32]  # Margin in (Z, H, W) voxels
+min_roi_size: [32, 64, 64]  # Minimum ROI size
+
+# Teacher Forcing Schedule
+teacher_forcing_mode: step  # linear, step, or exponential
+teacher_forcing_start_ratio: 1.0  # 100% GT ROIs at start
+teacher_forcing_mid_ratio: 0.5    # 50% GT ROIs at middle
+teacher_forcing_end_ratio: 0.2    # 20% GT ROIs at end
+
+# Positive Sampling (for rare lesions)
+pos_sample_ratio: 6.0  # pos:neg = 6:1
+force_positive_sampling: true
+
+# Organ Model (Phase 1 checkpoint)
+organ_model_checkpoint: ./experiments/phase1_organ_detection/nas_discovered_organ_unet/checkpoints/best.pth
+organ_confidence_threshold: 0.5

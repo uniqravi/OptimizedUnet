@@ -1,0 +1,152 @@
+# Phase 1: Organ Detection - Balanced Preset
+# Expert recommendation based on PANTHER dataset analysis (50 cases)
+# Target: Dice ≥ 0.85 for pancreas detection
+
+# ============================================
+# Model Selection
+# ============================================
+model_type: "nas_discovered"     # "se", "gelan", "channel_depth", "nas_discovered"
+
+# ============================================
+# Model Architecture
+# ============================================
+in_channels: 1
+num_classes: 2                   # Background + pancreas
+encoder_channels: [32, 64, 128, 256, 320]
+norm_type: "batch"
+
+# ============================================
+# Training
+# ============================================
+num_epochs: 200
+batch_size: 2                    # Balanced preset (can use 2-3 on 8-16GB GPU)
+num_samples: 4                   # Patches per volume
+gradient_accumulation_steps: 1
+max_grad_norm: 5.0
+
+# ============================================
+# Optimizer (AdamW)
+# ============================================
+optimizer: "adamw"
+learning_rate: 0.001
+weight_decay: 0.0001
+betas: [0.9, 0.999]
+
+# ============================================
+# Learning Rate Scheduler
+# ============================================
+lr_scheduler: "cosine"
+warmup_epochs: 5
+min_lr: 0.000001
+
+# ============================================
+# Loss (Hybrid Dice + CE)
+# ============================================
+loss_type: "hybrid"              # Dice + CE
+loss_dice_weight: 0.7            # 70% Dice
+loss_ce_weight: 0.3              # 30% CE
+loss_dice_smooth: 0.001
+class_weights: [0.1, 0.9]        # [Background, Pancreas]
+loss_ignore_background: true     # Report Dice for pancreas only
+label_smoothing: 0.05            # Label smoothing for CE loss (stabilizes training)
+
+# ============================================
+# Data
+# ============================================
+# Expert recommendation: Balanced preset (95th percentile, GPU-optimized)
+patch_size: [64, 128, 192]       # (D, H, W) - Covers 100% of organs
+val_patch_size: [64, 128, 192]   # All dimensions divisible by 16
+train_val_split: 0.8
+use_augmentation: true
+
+# Data loading
+num_workers: 4
+pin_memory: true
+prefetch_factor: 2
+
+# ============================================
+# Validation
+# ============================================
+use_sliding_window_val: true
+sw_batch_size: 4
+sw_overlap: 0.5
+
+# ============================================
+# Logging and Checkpointing
+# ============================================
+log_dir: "./experiments"
+experiment_name: "phase1_organ_balanced"
+log_interval: 10
+val_interval: 1
+save_interval: 10
+save_best_only: true
+resume_from:
+epoch_fresh_start: false  # Set to true to reset epoch to 0 when resuming (transfer learning)
+
+# ============================================
+# Hardware
+# ============================================
+device: "cuda"
+use_amp: true                    # Mixed precision training
+seed: 42
+
+# ============================================
+# WandB Logging
+# ============================================
+use_wandb: false
+wandb_project: "pancreas-segmentation"
+wandb_entity:   # WandB entity (username/team), leave empty for default
+wandb_run_name:   # Custom run name (auto-generated if empty)
+wandb_tags: ["phase1", "organ-detection", "balanced"]
+wandb_notes: "Phase 1 organ detection - balanced preset"
+wandb_resume:   # "allow", "must", "never", or run_id
+wandb_log_images: true
+wandb_log_images_interval: 5  # Log images every N epochs
+wandb_max_images: 4  # Max volumes to log per epoch
+wandb_num_slices: 5  # Slices to sample from each volume
+
+# ============================================
+# Deep Supervision (Optional - for fine-tuning from pretrained)
+# ============================================
+# Enable deep supervision when standard training plateaus
+# Adds auxiliary heads at decoder stages for improved gradient flow
+use_deep_supervision: true      # Set to true to enable
+
+# Deep supervision configuration (only used if use_deep_supervision: true)
+# Using top 2 decoder stages: fusion_1 (128ch) and fusion_2 (64ch)
+decoder_channels: [128, 64]      # Channels at fusion_1 and fusion_2
+decoder_stage_names: ["fusion_1", "fusion_2"]  # Top 2 decoder stages
+aux_loss_weights: [0.3, 0.5]     # Loss weights for aux heads
+                                  # Main output always has weight 1.0
+
+# Pretrained checkpoint to load (for deep supervision fine-tuning)
+# Example: "/path/to/experiments/phase1_organ_balanced/nas_discovered_unet/nas_discovered_unet/checkpoints/best.pth"
+pretrained_checkpoint: # "/Users/ravi/AI-work/OptimizedUnet/experiments/phase1_organ_balanced/nas_discovered_unet/nas_discovered_unet/checkpoints/best.pth"      # Set to checkpoint path when using deep supervision
+
+# ============================================
+# Lesion ROI Training (Phase 2 specific - not used in Phase 1)
+# ============================================
+roi_margin: [4, 12, 12]          # Margin (Z,H,W) voxels = (8,12,12) mm
+min_roi_size: [40, 96, 96]       # Minimum ROI (covers 75% of organs)
+
+# Teacher Forcing Schedule
+teacher_forcing_mode: "step"
+teacher_forcing_start_ratio: 1.0  # 100% GT ROIs at start
+teacher_forcing_mid_ratio: 0.5    # 50% GT ROIs at middle
+teacher_forcing_end_ratio: 0.2    # 20% GT ROIs at end
+
+# Positive Sampling (for rare lesions)
+pos_sample_ratio: 6.0            # pos:neg = 6:1
+force_positive_sampling: true
+
+# Organ Model (for ROI proposals)
+organ_model_checkpoint: ""       # Path to trained organ model
+organ_confidence_threshold: 0.5  # Threshold for organ predictions
+
+# ============================================
+# Notes
+# ============================================
+# - Physical size: (128, 128, 192) mm at spacing (2.0, 1.0, 1.0) mm
+# - Memory usage: ~251 MB per batch (batch_size=2, num_samples=4)
+# - Coverage: 100% of pancreases fit without cropping (95th percentile: 54×107×152)
+# - Training time: ~4-6 hours for 200 epochs on modern GPU

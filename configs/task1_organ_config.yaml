@@ -1,0 +1,107 @@
+# ============================================================================
+# Configuration: PANTHER Task-1 Organ Detection
+# ============================================================================
+# Task-1 differences from Task-2:
+#   - Image naming: {id}_{scan}_0000.mha (e.g. 10000_0001_0000.mha)
+#   - Label naming: {id}_{scan}.mha
+#   - Native Z spacing ~3.0mm (vs ~2.0mm in Task-2)
+#
+# Spacing:
+#   target_spacing: [1.0, 1.0, 3.0]  → MONAI Spacingd pixdim=(X=1mm, Y=1mm, Z=3mm)
+#   Matches native Z spacing to avoid unnecessary Z resampling.
+#
+# Anisotropic stem:
+#   stem_kernel_size: [1, 3, 3]  → no depth mixing in first conv
+#   stem_stride: [1, 2, 2]       → 2x downsample in H/W only (equalizes spacing inside model)
+#   Set stem_kernel_size to null for isotropic experiment (Conv3d 3x3x3, stride 1x1x1).
+# ============================================================================
+
+# Model Selection
+model_type: se_with_res
+in_channels: 1
+num_classes: 2
+encoder_channels: [32, 64, 128, 256, 320]
+norm_type: batch
+num_res_blocks: 2
+skip_mode: fusion
+
+# Spacing and stem
+stem_kernel_size: [1, 3, 3]
+stem_stride: [1, 2, 2]
+target_spacing: [1.0, 1.0, 3.0]
+
+# Training
+num_epochs: 200
+batch_size: 2
+num_samples: 6
+gradient_accumulation_steps: 1
+max_grad_norm: 5.0
+
+# Optimizer: adamw
+optimizer: "adamw"
+learning_rate: 0.001
+weight_decay: 0.0001
+betas: [0.9, 0.999]
+
+# Learning Rate Scheduler: Polynomial Decay
+lr_scheduler: poly
+warmup_epochs: 5
+min_lr: 1e-6
+poly_power: 0.9
+
+# Loss Function
+loss_type: hybrid
+loss_dice_weight: 0.7
+loss_ce_weight: 0.3
+loss_dice_smooth: 1e-3
+class_weights: [0.1, 0.9]
+loss_ignore_background: true
+label_smoothing: 0.05
+
+# Data
+patch_size: [64, 128, 192]
+val_patch_size: [64, 128, 192]
+train_val_split: 0.8
+use_augmentation: true
+num_workers: 4
+pin_memory: true
+prefetch_factor: 2
+
+# Validation
+use_sliding_window_val: true
+sw_batch_size: 4
+sw_overlap: 0.5
+
+# Logging
+log_dir: ./experiments
+experiment_name: task1_organ_detection
+log_interval: 10
+val_interval: 1
+save_interval: 10
+save_best_only: true
+resume_from:
+epoch_fresh_start: false
+
+# Hardware
+device: cuda
+use_amp: true
+seed: 42
+
+# WandB
+use_wandb: false
+wandb_project: "panther-task1"
+wandb_entity:
+wandb_run_name:
+wandb_tags: ["task1", "organ-detection", "se-with-res", "sgd"]
+wandb_notes: "PANTHER Task-1 organ detection - anisotropic stem, Z spacing 3mm"
+wandb_resume:
+wandb_log_images: true
+wandb_log_images_interval: 5
+wandb_max_images: 4
+wandb_num_slices: 5
+
+# Deep Supervision
+use_deep_supervision: true
+decoder_channels: [128, 64, 32]
+aux_loss_weights: [0.2, 0.3, 0.5]
+pretrained_checkpoint: null

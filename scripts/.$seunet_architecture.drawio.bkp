@@ -1,0 +1,289 @@
+<mxfile host="app.diagrams.net" modified="2026-02-15" agent="Claude" version="24.0.0" type="device">
+  <diagram id="seunet-arch" name="SE-UNet Architecture">
+    <mxGraphModel dx="1800" dy="1200" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="2000" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <!-- ═══════════════════ TITLE ═══════════════════ -->
+        <mxCell id="title" value="&lt;b&gt;SE-UNet with Residual Blocks&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;encoder_channels = (32, 64, 128, 256, 320) · 3 ResBlocks/stage · Adaptive Skip Fusion · 2.45M params&lt;/font&gt;" style="text;html=1;align=center;verticalAlign=middle;resizable=1;points=[];autosize=0;strokeColor=none;fillColor=none;fontSize=18;" vertex="1" parent="1">
+          <mxGeometry x="300" y="20" width="1000" height="60" as="geometry"/>
+        </mxCell>
+
+        <!-- ═══════════════════ INPUT ═══════════════════ -->
+        <mxCell id="input" value="&lt;b&gt;Input Patch&lt;/b&gt;&lt;br&gt;(B, 1, D, H, W)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#666666;strokeColor=#333333;fontColor=#FFFFFF;fontSize=12;arcSize=20;" vertex="1" parent="1">
+          <mxGeometry x="100" y="100" width="260" height="50" as="geometry"/>
+        </mxCell>
+
+        <!-- ═══════════════════ STEM ═══════════════════ -->
+        <mxCell id="stem" value="&lt;b&gt;Stem&lt;/b&gt;&lt;br&gt;Conv3d(1→32, k=(1,3,3)) → BN → PReLU&lt;br&gt;Conv3d(32→32, k=1) → BN → PReLU&lt;br&gt;&lt;font style=&quot;font-size:10px;color:#888&quot;&gt;1,504 params&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#4472C4;strokeColor=#2E5A8E;fontColor=#FFFFFF;fontSize=11;arcSize=15;" vertex="1" parent="1">
+          <mxGeometry x="100" y="180" width="260" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="a_input_stem" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#555555;strokeWidth=1.5;endArrow=block;endFill=1;" edge="1" parent="1" source="input" target="stem"/>
+
+        <!-- ═══════════════════ ENCODER STAGE 1 ═══════════════════ -->
+        <mxCell id="enc1" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D6E8F7;strokeColor=#5B9BD5;strokeWidth=1.5;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="100" y="300" width="260" height="160" as="geometry"/>
+        </mxCell>
+        <mxCell id="enc1_title" value="&lt;b&gt;Encoder Stage 1&lt;/b&gt; (32→64, stride=1)&lt;br&gt;&lt;font style=&quot;font-size:10px;color:#888&quot;&gt;14,515 params&lt;/font&gt;" style="text;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontSize=11;fontColor=#2E75B6;" vertex="1" parent="1">
+          <mxGeometry x="110" y="305" width="240" height="35" as="geometry"/>
+        </mxCell>
+        <mxCell id="enc1_dw" value="DWSepConv3D (DW k=3 + PW k=1 + BN)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCE4D6;strokeColor=#E8C4A0;fontColor=#333;fontSize=9;arcSize=20;" vertex="1" parent="1">
+          <mxGeometry x="115" y="342" width="230" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="enc1_res" value="3× DepthwiseResBlock3D (DWSep→DWSep + Skip + PReLU)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D6E4F0;strokeColor=#A8C4E0;fontColor=#333;fontSize=9;arcSize=20;" vertex="1" parent="1">
+          <mxGeometry x="115" y="378" width="230" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="enc1_se" value="SE Block (GAP→FC(÷8)→PReLU→FC(×8)→σ→Scale)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E2EFDA;strokeColor=#B4D4A0;fontColor=#333;fontSize=9;arcSize=20;" vertex="1" parent="1">
+          <mxGeometry x="115" y="414" width="230" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="a_stem_enc1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#555;strokeWidth=1.5;endArrow=block;endFill=1;" edge="1" parent="1" source="stem" target="enc1"/>
+
+        <!-- ═══════════════════ ENCODER STAGE 2 ═══════════════════ -->
+        <mxCell id="enc2" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D6E8F7;strokeColor=#5B9BD5;strokeWidth=1.5;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="140" y="510" width="260" height="160" as="geometry"/>
+        </mxCell>
+        <mxCell id="enc2_title" value="&lt;b&gt;Encoder Stage 2&lt;/b&gt; (64→128, stride=2↓)&lt;br&gt;&lt;font style=&quot;font-size:10px;color:#888&quot;&gt;40,887 params&lt;/font&gt;" style="text;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontSize=11;fontColor=#2E75B6;" vertex="1" parent="1">
+          <mxGeometry x="150" y="515" width="240" height="35" as="geometry"/>
+        </mxCell>
+        <mxCell id="enc2_dw" value="DWSepConv3D (DW k=3, stride=2 + PW k=1 + BN)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCE4D6;strokeColor=#E8C4A0;fontColor=#333;fontSize=9;arcSize=20;" vertex="1" parent="1">
+          <mxGeometry x="155" y="552" width="230" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="enc2_res" value="3× DepthwiseResBlock3D (DWSep→DWSep + Skip + PReLU)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D6E4F0;strokeColor=#A8C4E0;fontColor=#333;fontSize=9;arcSize=20;" vertex="1" parent="1">
+          <mxGeometry x="155" y="588" width="230" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="enc2_se" value="SE Block (GAP→FC(÷8)→PReLU→FC(×8)→σ→Scale)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E2EFDA;strokeColor=#B4D4A0;fontColor=#333;fontSize=9;arcSize=20;" vertex="1" parent="1">
+          <mxGeometry x="155" y="624" width="230" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="a_enc1_enc2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#555;strokeWidth=1.5;endArrow=block;endFill=1;" edge="1" parent="1" source="enc1" target="enc2">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="a_enc1_enc2_label" value="↓2×" style="edgeLabel;html=1;align=center;verticalAlign=middle;fontSize=9;fontColor=#888;" vertex="1" connectable="0" parent="a_enc1_enc2">
+          <mxGeometry x="-0.2" relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- ═══════════════════ ENCODER STAGE 3 ═══════════════════ -->
+        <mxCell id="enc3" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D6E8F7;strokeColor=#5B9BD5;strokeWidth=1.5;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="180" y="720" width="260" height="160" as="geometry"/>
+        </mxCell>
+        <mxCell id="enc3_title" value="&lt;b&gt;Encoder Stage 3&lt;/b&gt; (128→256, stride=2↓)&lt;br&gt;&lt;font style=&quot;font-size:10px;color:#888&quot;&gt;137,055 params&lt;/font&gt;" style="text;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontSize=11;fontColor=#2E75B6;" vertex="1" parent="1">
+          <mxGeometry x="190" y="725" width="240" height="35" as="geometry"/>
+        </mxCell>
+        <mxCell id="enc3_dw" value="DWSepConv3D (DW k=3, stride=2 + PW k=1 + BN)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCE4D6;strokeColor=#E8C4A0;fontColor=#333;fontSize=9;arcSize=20;" vertex="1" parent="1">
+          <mxGeometry x="195" y="762" width="230" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="enc3_res" value="3× DepthwiseResBlock3D (DWSep→DWSep + Skip + PReLU)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D6E4F0;strokeColor=#A8C4E0;fontColor=#333;fontSize=9;arcSize=20;" vertex="1" parent="1">
+          <mxGeometry x="195" y="798" width="230" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="enc3_se" value="SE Block (GAP→FC(÷8)→PReLU→FC(×8)→σ→Scale)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E2EFDA;strokeColor=#B4D4A0;fontColor=#333;fontSize=9;arcSize=20;" vertex="1" parent="1">
+          <mxGeometry x="195" y="834" width="230" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="a_enc2_enc3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#555;strokeWidth=1.5;endArrow=block;endFill=1;" edge="1" parent="1" source="enc2" target="enc3">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="a_enc2_enc3_label" value="↓2×" style="edgeLabel;html=1;align=center;verticalAlign=middle;fontSize=9;fontColor=#888;" vertex="1" connectable="0" parent="a_enc2_enc3">
+          <mxGeometry x="-0.2" relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- ═══════════════════ ENCODER STAGE 4 ═══════════════════ -->
+        <mxCell id="enc4" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D6E8F7;strokeColor=#5B9BD5;strokeWidth=1.5;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="220" y="930" width="260" height="160" as="geometry"/>
+        </mxCell>
+        <mxCell id="enc4_title" value="&lt;b&gt;Encoder Stage 4&lt;/b&gt; (256→320, stride=2↓)&lt;br&gt;&lt;font style=&quot;font-size:10px;color:#888&quot;&gt;495,279 params&lt;/font&gt;" style="text;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontSize=11;fontColor=#2E75B6;" vertex="1" parent="1">
+          <mxGeometry x="230" y="935" width="240" height="35" as="geometry"/>
+        </mxCell>
+        <mxCell id="enc4_dw" value="DWSepConv3D (DW k=3, stride=2 + PW k=1 + BN)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCE4D6;strokeColor=#E8C4A0;fontColor=#333;fontSize=9;arcSize=20;" vertex="1" parent="1">
+          <mxGeometry x="235" y="972" width="230" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="enc4_res" value="3× DepthwiseResBlock3D (DWSep→DWSep + Skip + PReLU)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D6E4F0;strokeColor=#A8C4E0;fontColor=#333;fontSize=9;arcSize=20;" vertex="1" parent="1">
+          <mxGeometry x="235" y="1008" width="230" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="enc4_se" value="SE Block (GAP→FC(÷8)→PReLU→FC(×8)→σ→Scale)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E2EFDA;strokeColor=#B4D4A0;fontColor=#333;fontSize=9;arcSize=20;" vertex="1" parent="1">
+          <mxGeometry x="235" y="1044" width="230" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="a_enc3_enc4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#555;strokeWidth=1.5;endArrow=block;endFill=1;" edge="1" parent="1" source="enc3" target="enc4">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="a_enc3_enc4_label" value="↓2×" style="edgeLabel;html=1;align=center;verticalAlign=middle;fontSize=9;fontColor=#888;" vertex="1" connectable="0" parent="a_enc3_enc4">
+          <mxGeometry x="-0.2" relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- ═══════════════════ BOTTLENECK ═══════════════════ -->
+        <mxCell id="bottleneck" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D5DDE8;strokeColor=#2E4057;strokeWidth=2;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="500" y="1160" width="280" height="160" as="geometry"/>
+        </mxCell>
+        <mxCell id="bn_title" value="&lt;b&gt;Bottleneck&lt;/b&gt; (320, stride=2↓)&lt;br&gt;&lt;font style=&quot;font-size:10px;color:#888&quot;&gt;790,839 params&lt;/font&gt;" style="text;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontSize=12;fontColor=#1a3a5c;" vertex="1" parent="1">
+          <mxGeometry x="510" y="1165" width="260" height="35" as="geometry"/>
+        </mxCell>
+        <mxCell id="bn_dw" value="DWSepConv3D (320→320, stride=2)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCE4D6;strokeColor=#E8C4A0;fontColor=#333;fontSize=9;arcSize=20;" vertex="1" parent="1">
+          <mxGeometry x="520" y="1202" width="240" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="bn_res" value="3× DepthwiseResBlock3D" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D6E4F0;strokeColor=#A8C4E0;fontColor=#333;fontSize=9;arcSize=20;" vertex="1" parent="1">
+          <mxGeometry x="520" y="1238" width="240" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="bn_se" value="SE Block (reduction=8)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E2EFDA;strokeColor=#B4D4A0;fontColor=#333;fontSize=9;arcSize=20;" vertex="1" parent="1">
+          <mxGeometry x="520" y="1274" width="240" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="a_enc4_bn" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#555;strokeWidth=1.5;endArrow=block;endFill=1;" edge="1" parent="1" source="enc4" target="bottleneck">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="a_enc4_bn_label" value="↓2×" style="edgeLabel;html=1;align=center;verticalAlign=middle;fontSize=9;fontColor=#888;" vertex="1" connectable="0" parent="a_enc4_bn">
+          <mxGeometry x="-0.2" relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- ═══════════════════ DECODER STAGE 1 ═══════════════════ -->
+        <mxCell id="dec1" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F2E0;strokeColor=#70AD47;strokeWidth=1.5;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="920" y="930" width="280" height="160" as="geometry"/>
+        </mxCell>
+        <mxCell id="dec1_title" value="&lt;b&gt;Decoder Stage 1&lt;/b&gt; (320→256)&lt;br&gt;&lt;font style=&quot;font-size:10px;color:#888&quot;&gt;686,834 params&lt;/font&gt;" style="text;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontSize=11;fontColor=#385723;" vertex="1" parent="1">
+          <mxGeometry x="930" y="935" width="260" height="35" as="geometry"/>
+        </mxCell>
+        <mxCell id="dec1_up" value="DWSepConvTranspose3D (↑ stride=2)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#A9D18E;strokeColor=#7FB265;fontColor=#333;fontSize=9;arcSize=20;" vertex="1" parent="1">
+          <mxGeometry x="940" y="972" width="240" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="dec1_fusion" value="BiFPN: w₀·x_up + w₁·skip + Refine(1,3,3)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFC000;strokeColor=#D4A017;fontColor=#333;fontSize=9;arcSize=20;" vertex="1" parent="1">
+          <mxGeometry x="940" y="1008" width="240" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="dec1_res" value="3× DepthwiseResBlock3D + SE Block" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D6E4F0;strokeColor=#A8C4E0;fontColor=#333;fontSize=9;arcSize=20;" vertex="1" parent="1">
+          <mxGeometry x="940" y="1044" width="240" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="a_bn_dec1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#555;strokeWidth=1.5;endArrow=block;endFill=1;" edge="1" parent="1" source="bottleneck" target="dec1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- ═══════════════════ DECODER STAGE 2 ═══════════════════ -->
+        <mxCell id="dec2" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F2E0;strokeColor=#70AD47;strokeWidth=1.5;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="880" y="720" width="280" height="160" as="geometry"/>
+        </mxCell>
+        <mxCell id="dec2_title" value="&lt;b&gt;Decoder Stage 2&lt;/b&gt; (256→128)&lt;br&gt;&lt;font style=&quot;font-size:10px;color:#888&quot;&gt;201,122 params&lt;/font&gt;" style="text;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontSize=11;fontColor=#385723;" vertex="1" parent="1">
+          <mxGeometry x="890" y="725" width="260" height="35" as="geometry"/>
+        </mxCell>
+        <mxCell id="dec2_up" value="DWSepConvTranspose3D (↑ stride=2)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#A9D18E;strokeColor=#7FB265;fontColor=#333;fontSize=9;arcSize=20;" vertex="1" parent="1">
+          <mxGeometry x="900" y="762" width="240" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="dec2_fusion" value="BiFPN: w₀·x_up + w₁·skip + Refine(1,3,3)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFC000;strokeColor=#D4A017;fontColor=#333;fontSize=9;arcSize=20;" vertex="1" parent="1">
+          <mxGeometry x="900" y="798" width="240" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="dec2_res" value="3× DepthwiseResBlock3D + SE Block" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D6E4F0;strokeColor=#A8C4E0;fontColor=#333;fontSize=9;arcSize=20;" vertex="1" parent="1">
+          <mxGeometry x="900" y="834" width="240" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="a_dec1_dec2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#555;strokeWidth=1.5;endArrow=block;endFill=1;" edge="1" parent="1" source="dec1" target="dec2">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- ═══════════════════ DECODER STAGE 3 ═══════════════════ -->
+        <mxCell id="dec3" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F2E0;strokeColor=#70AD47;strokeWidth=1.5;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="840" y="510" width="280" height="160" as="geometry"/>
+        </mxCell>
+        <mxCell id="dec3_title" value="&lt;b&gt;Decoder Stage 3&lt;/b&gt; (128→64)&lt;br&gt;&lt;font style=&quot;font-size:10px;color:#888&quot;&gt;60,729 params&lt;/font&gt;" style="text;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontSize=11;fontColor=#385723;" vertex="1" parent="1">
+          <mxGeometry x="850" y="515" width="260" height="35" as="geometry"/>
+        </mxCell>
+        <mxCell id="dec3_up" value="DWSepConvTranspose3D (↑ stride=2)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#A9D18E;strokeColor=#7FB265;fontColor=#333;fontSize=9;arcSize=20;" vertex="1" parent="1">
+          <mxGeometry x="860" y="552" width="240" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="dec3_fusion" value="Attention Gate: σ(ψ(PReLU(BN_enc + BN_dec)))·skip + Refine(1,3,3)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#BF8F00;strokeColor=#8B7500;fontColor=#FFF;fontSize=8.5;arcSize=20;" vertex="1" parent="1">
+          <mxGeometry x="860" y="588" width="240" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="dec3_res" value="3× DepthwiseResBlock3D + SE Block" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D6E4F0;strokeColor=#A8C4E0;fontColor=#333;fontSize=9;arcSize=20;" vertex="1" parent="1">
+          <mxGeometry x="860" y="624" width="240" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="a_dec2_dec3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#555;strokeWidth=1.5;endArrow=block;endFill=1;" edge="1" parent="1" source="dec2" target="dec3">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- ═══════════════════ DECODER STAGE 4 ═══════════════════ -->
+        <mxCell id="dec4" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F2E0;strokeColor=#70AD47;strokeWidth=1.5;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="800" y="300" width="280" height="160" as="geometry"/>
+        </mxCell>
+        <mxCell id="dec4_title" value="&lt;b&gt;Decoder Stage 4&lt;/b&gt; (64→32)&lt;br&gt;&lt;font style=&quot;font-size:10px;color:#888&quot;&gt;19,365 params&lt;/font&gt;" style="text;html=1;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontSize=11;fontColor=#385723;" vertex="1" parent="1">
+          <mxGeometry x="810" y="305" width="260" height="35" as="geometry"/>
+        </mxCell>
+        <mxCell id="dec4_up" value="DWSepConvTranspose3D (↑ stride=2)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#A9D18E;strokeColor=#7FB265;fontColor=#333;fontSize=9;arcSize=20;" vertex="1" parent="1">
+          <mxGeometry x="820" y="342" width="240" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="dec4_fusion" value="Attention Gate: σ(ψ(PReLU(BN_enc + BN_dec)))·skip + Refine(1,3,3)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#BF8F00;strokeColor=#8B7500;fontColor=#FFF;fontSize=8.5;arcSize=20;" vertex="1" parent="1">
+          <mxGeometry x="820" y="378" width="240" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="dec4_res" value="3× DepthwiseResBlock3D + SE Block" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D6E4F0;strokeColor=#A8C4E0;fontColor=#333;fontSize=9;arcSize=20;" vertex="1" parent="1">
+          <mxGeometry x="820" y="414" width="240" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="a_dec3_dec4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#555;strokeWidth=1.5;endArrow=block;endFill=1;" edge="1" parent="1" source="dec3" target="dec4">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- ═══════════════════ OUTPUT HEAD ═══════════════════ -->
+        <mxCell id="head" value="&lt;b&gt;Output Head&lt;/b&gt;&lt;br&gt;BN(32) → Conv3d(32→2, k=1)&lt;br&gt;&lt;font style=&quot;font-size:10px;color:#FED&quot;&gt;130 params&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ED7D31;strokeColor=#C26522;fontColor=#FFFFFF;fontSize=11;arcSize=20;" vertex="1" parent="1">
+          <mxGeometry x="830" y="180" width="220" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="a_dec4_head" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#555;strokeWidth=1.5;endArrow=block;endFill=1;" edge="1" parent="1" source="dec4" target="head"/>
+
+        <!-- ═══════════════════ OUTPUT ═══════════════════ -->
+        <mxCell id="output" value="&lt;b&gt;Segmentation Map&lt;/b&gt;&lt;br&gt;(B, 2, D, H, W)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#666666;strokeColor=#333333;fontColor=#FFFFFF;fontSize=12;arcSize=20;" vertex="1" parent="1">
+          <mxGeometry x="830" y="100" width="220" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="a_head_out" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#555;strokeWidth=1.5;endArrow=block;endFill=1;" edge="1" parent="1" source="head" target="output"/>
+
+        <!-- ═══════════════════ SKIP CONNECTIONS ═══════════════════ -->
+        <!-- Enc4 → Dec1 (BiFPN) -->
+        <mxCell id="skip4" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#D4A017;strokeWidth=2.5;endArrow=block;endFill=1;dashed=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="enc4" target="dec1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="skip4_label" value="&lt;b&gt;BiFPN&lt;/b&gt;" style="edgeLabel;html=1;align=center;verticalAlign=middle;fontSize=10;fontColor=#D4A017;" vertex="1" connectable="0" parent="skip4">
+          <mxGeometry x="-0.1" relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- Enc3 → Dec2 (BiFPN) -->
+        <mxCell id="skip3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#D4A017;strokeWidth=2.5;endArrow=block;endFill=1;dashed=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="enc3" target="dec2">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="skip3_label" value="&lt;b&gt;BiFPN&lt;/b&gt;" style="edgeLabel;html=1;align=center;verticalAlign=middle;fontSize=10;fontColor=#D4A017;" vertex="1" connectable="0" parent="skip3">
+          <mxGeometry x="-0.1" relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- Enc2 → Dec3 (Attention Gate) -->
+        <mxCell id="skip2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#8B7500;strokeWidth=2.5;endArrow=block;endFill=1;dashed=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="enc2" target="dec3">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="skip2_label" value="&lt;b&gt;Attn Gate&lt;/b&gt;" style="edgeLabel;html=1;align=center;verticalAlign=middle;fontSize=10;fontColor=#8B7500;" vertex="1" connectable="0" parent="skip2">
+          <mxGeometry x="-0.1" relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- Enc1 → Dec4 (Attention Gate) -->
+        <mxCell id="skip1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#8B7500;strokeWidth=2.5;endArrow=block;endFill=1;dashed=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="enc1" target="dec4">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="skip1_label" value="&lt;b&gt;Attn Gate&lt;/b&gt;" style="edgeLabel;html=1;align=center;verticalAlign=middle;fontSize=10;fontColor=#8B7500;" vertex="1" connectable="0" parent="skip1">
+          <mxGeometry x="-0.1" relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- ═══════════════════ LEGEND ═══════════════════ -->
+        <mxCell id="legend_box" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F5F5;strokeColor=#CCC;strokeWidth=1;arcSize=5;" vertex="1" parent="1">
+          <mxGeometry x="100" y="1400" width="600" height="220" as="geometry"/>
+        </mxCell>
+        <mxCell id="legend_title" value="&lt;b&gt;Component Legend&lt;/b&gt;" style="text;html=1;align=left;verticalAlign=middle;fillColor=none;strokeColor=none;fontSize=13;fontColor=#333;" vertex="1" parent="1">
+          <mxGeometry x="120" y="1410" width="200" height="25" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="leg_dw" value="DWSepConv3D — Depthwise (k=3, groups=C) + Pointwise (k=1) + BN [~9× param reduction]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCE4D6;strokeColor=#E8C4A0;fontColor=#333;fontSize=9;arcSize=15;" vertex="1" parent="1">
+          <mxGeometry x="120" y="1440" width="560" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="leg_res" value="DepthwiseResBlock3D — [DWSep → DWSep] + Residual Skip + PReLU [3 blocks = 6 DWSep per stage]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D6E4F0;strokeColor=#A8C4E0;fontColor=#333;fontSize=9;arcSize=15;" vertex="1" parent="1">
+          <mxGeometry x="120" y="1472" width="560" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="leg_se" value="SE Block — Squeeze-Excitation Channel Attention [GAP → FC bottleneck → sigmoid → scale]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E2EFDA;strokeColor=#B4D4A0;fontColor=#333;fontSize=9;arcSize=15;" vertex="1" parent="1">
+          <mxGeometry x="120" y="1504" width="560" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="leg_bifpn" value="BiFPN — Learnable Weighted Skip Fusion + (1,3,3) Anisotropic Refine [deep decoder stages 1–2]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFC000;strokeColor=#D4A017;fontColor=#333;fontSize=9;arcSize=15;" vertex="1" parent="1">
+          <mxGeometry x="120" y="1536" width="560" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="leg_attn" value="Attention Gate — Spatial Gating with per-branch BN + (1,3,3) Anisotropic Refine [shallow stages 3–4]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#BF8F00;strokeColor=#8B7500;fontColor=#FFF;fontSize=9;arcSize=15;" vertex="1" parent="1">
+          <mxGeometry x="120" y="1568" width="560" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="leg_up" value="DWSepConvTranspose3D — Depthwise Transposed Conv (↑2×) + Pointwise + BN + PReLU" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#A9D18E;strokeColor=#7FB265;fontColor=#333;fontSize=9;arcSize=15;" vertex="1" parent="1">
+          <mxGeometry x="120" y="1600" width="560" height="24" as="geometry"/>
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

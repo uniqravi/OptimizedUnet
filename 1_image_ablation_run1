@@ -1,0 +1,2409 @@
+<frozen importlib._bootstrap_external>:1301: FutureWarning: The cuda.cudart module is deprecated and will be removed in a future release, please switch to use the cuda.bindings.runtime module instead.
+2026-02-11 10:51:48.910546: I tensorflow/core/util/port.cc:153] oneDNN custom operations are on. You may see slightly different numerical results due to floating-point round-off errors from different computation orders. To turn them off, set the environment variable `TF_ENABLE_ONEDNN_OPTS=0`.
+2026-02-11 10:51:48.929882: E external/local_xla/xla/stream_executor/cuda/cuda_fft.cc:467] Unable to register cuFFT factory: Attempting to register factory for plugin cuFFT when one has already been registered
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+E0000 00:00:1770807108.952520   11043 cuda_dnn.cc:8579] Unable to register cuDNN factory: Attempting to register factory for plugin cuDNN when one has already been registered
+E0000 00:00:1770807108.959830   11043 cuda_blas.cc:1407] Unable to register cuBLAS factory: Attempting to register factory for plugin cuBLAS when one has already been registered
+W0000 00:00:1770807108.978910   11043 computation_placer.cc:177] computation placer already registered. Please check linkage and avoid linking the same target more than once.
+W0000 00:00:1770807108.978936   11043 computation_placer.cc:177] computation placer already registered. Please check linkage and avoid linking the same target more than once.
+W0000 00:00:1770807108.978941   11043 computation_placer.cc:177] computation placer already registered. Please check linkage and avoid linking the same target more than once.
+W0000 00:00:1770807108.978944   11043 computation_placer.cc:177] computation placer already registered. Please check linkage and avoid linking the same target more than once.
+2026-02-11 10:51:48.983787: I tensorflow/core/platform/cpu_feature_guard.cc:210] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 AVX512F AVX512_VNNI FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+
+================================================================================
+ Loading config from: configs/organ_with_res_adamw.yaml
+================================================================================
+
+Command-line overrides applied:
+  • model_type = se_with_res
+  • encoder_channels = (32, 64, 128, 256, 320)
+  • num_res_blocks = 2
+  • num_epochs = 400
+  • batch_size = 1
+  • num_samples = 6
+  • patch_size = (48, 96, 144)
+  • experiment_name = se_with_res_unet_skipconnfusion
+  • use_deep_supervision = False
+  • use_wandb = False
+  • wandb_project = MRI_RealTime_Pancrease_2Step_Cancer_detection1
+  • wandb_run_name = se_with_res_unet_skipconnfusion
+  • wandb_resume = never
+
+================================================================================
+ PHASE 1: ORGAN DETECTION TRAINING
+================================================================================
+
+Objective: Train organ model to Dice ≥ 0.85
+Output: Trained organ model for Phase 2
+================================================================================
+====================================================================================================
+                                    U-NET TRAINING CONFIGURATION
+====================================================================================================
+
+Model:
+  Type: SE_WITH_RES-UNet
+  Encoder channels: (32, 64, 128, 256, 320)
+  Normalization: batch
+  Skip mode: fusion
+  Residual blocks per stage: 2
+  Depth per stage: ~6 conv layers
+
+Training:
+  Epochs: 400
+  Batch size: 1
+  Patches per volume: 6
+  Train/Val split: 80%/20%
+
+Optimizer (ADAMW):
+  Learning rate: 0.001
+  Weight decay: 0.0001
+  Betas: (0.9, 0.999)
+
+LR Scheduler (cosine):
+  Warmup epochs: 5
+  Min LR: 1e-07
+
+Loss (hybrid):
+  Dice weight: 0.6
+  CE weight: 0.4
+  Class weights: [0.2, 0.8]
+  Ignore background in Dice: True
+  NOTE: No FLOPs regularizer (Phase 2)
+
+Data:
+  Patch size: (48, 96, 144)
+  Augmentation: True
+
+Validation:
+  Sliding window: True
+  SW batch size: 4
+  SW overlap: 0.5
+
+Hardware:
+  Device: cuda
+  Mixed precision: True
+  Num workers: 4
+
+Logging:
+  Experiment: se_with_res_unet_skipconnfusion
+  Log dir: experiments/se_with_res_unet_skipconnfusion/se_with_res_unet
+  Checkpoint interval: 10 epochs
+  Save best only: True
+====================================================================================================
+
+================================================================================
+ PREPARING DATA
+================================================================================
+
+✓ Using direct image and label directories:
+  Images: /content/drive/MyDrive/AI_ML_CLass/Research/MRIRealTimeCancerSegment/data/image1
+  Labels: /content/drive/MyDrive/AI_ML_CLass/Research/MRIRealTimeCancerSegment/data/label1
+
+Total cases: 2
+Training cases: 1
+Validation cases: 1
+monai.transforms.spatial.dictionary Orientationd.__init__:labels: Current default value of argument `labels=(('L', 'R'), ('P', 'A'), ('I', 'S'))` was changed in version None from `labels=(('L', 'R'), ('P', 'A'), ('I', 'S'))` to `labels=None`. Default value changed to None meaning that the transform now uses the 'space' of a meta-tensor, if applicable, to determine appropriate axis labels.
+
+Creating datasets...
+Loading dataset: 100% 1/1 [00:20<00:00, 20.48s/it]
+Loading dataset: 100% 1/1 [00:08<00:00,  8.00s/it]
+✓ Data preparation complete
+
+================================================================================
+ CREATING ORGAN TRAINER
+================================================================================
+
+======================================================================
+ Initializing U-Net Trainer (SE_WITH_RES)
+======================================================================
+TensorBoard logging to: experiments/se_with_res_unet_skipconnfusion/se_with_res_unet/se_with_res_unet
+  View with: tensorboard --logdir experiments/se_with_res_unet_skipconnfusion/se_with_res_unet
+`torch.cuda.amp.GradScaler(args...)` is deprecated. Please use `torch.amp.GradScaler('cuda', args...)` instead.
+
+✓ Trainer initialized
+  Device: cuda
+  Model: SE_WITH_RES-UNet
+  Model parameters: 1,814,511
+  Loss function: MONAI DiceCELoss
+    - Dice weight: 0.6
+    - CE weight: 0.4
+    - Class weights: [0.2, 0.8] (bg/fg)
+    - Label smoothing: 0.01 (stabilizes training)
+  Optimizer: ADAMW
+  Learning rate: 0.001
+  Metrics: MONAI DiceMetric, MeanIoU
+  Mixed precision: True
+  Gradient clipping: 5.0
+======================================================================
+
+
+================================================================================
+ PHASE 1: ORGAN DETECTION TRAINING
+================================================================================
+
+Target: Train SE_WITH_RES-UNet for organ segmentation
+Goal: Achieve Dice ≥ 0.85 for reliable ROI proposals
+Output: Trained organ model for Phase 2 lesion detection
+================================================================================
+
+
+================================================================================
+ STARTING TRAINING
+================================================================================
+
+
+======================================================================
+ Starting U-Net Training
+======================================================================
+====================================================================================================
+                                    U-NET TRAINING CONFIGURATION
+====================================================================================================
+
+Model:
+  Type: SE_WITH_RES-UNet
+  Encoder channels: (32, 64, 128, 256, 320)
+  Normalization: batch
+  Skip mode: fusion
+  Residual blocks per stage: 2
+  Depth per stage: ~6 conv layers
+
+Training:
+  Epochs: 400
+  Batch size: 1
+  Patches per volume: 6
+  Train/Val split: 80%/20%
+
+Optimizer (ADAMW):
+  Learning rate: 0.001
+  Weight decay: 0.0001
+  Betas: (0.9, 0.999)
+
+LR Scheduler (cosine):
+  Warmup epochs: 5
+  Min LR: 1e-07
+
+Loss (hybrid):
+  Dice weight: 0.6
+  CE weight: 0.4
+  Class weights: [0.2, 0.8]
+  Ignore background in Dice: True
+  NOTE: No FLOPs regularizer (Phase 2)
+
+Data:
+  Patch size: (48, 96, 144)
+  Augmentation: True
+
+Validation:
+  Sliding window: True
+  SW batch size: 4
+  SW overlap: 0.5
+
+Hardware:
+  Device: cuda
+  Mixed precision: True
+  Num workers: 4
+
+Logging:
+  Experiment: se_with_res_unet_skipconnfusion
+  Log dir: experiments/se_with_res_unet_skipconnfusion/se_with_res_unet
+  Checkpoint interval: 10 epochs
+  Save best only: True
+====================================================================================================
+
+Epoch 1/400
+----------------------------------------------------------------------
+Epoch 1/400:   0%|                                                                                | 0/1 [00:00<?, ?it/s]`torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+Epoch 1/400: 100%|████████████████████████████████████████████████| 1/1 [00:03<00:00,  3.95s/it, loss=0.8233, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.60% | Median: 3.60% | Min: 3.60% | Max: 3.60%
+Training   - Loss: 0.8233, LR: 2.00e-04
+Validation:   0%|                                                                                 | 0/1 [00:00<?, ?it/s]Using a non-tuple sequence for multidimensional indexing is deprecated and will be changed in pytorch 2.9; use x[tuple(seq)] instead of x[seq]. In pytorch 2.9 this will be interpreted as tensor index, x[torch.tensor(seq)], which will result either in an error or a different result (Triggered internally at /pytorch/torch/csrc/autograd/python_variable_indexing.cpp:345.)
+Using a non-tuple sequence for multidimensional indexing is deprecated and will be changed in pytorch 2.9; use x[tuple(seq)] instead of x[seq]. In pytorch 2.9 this will be interpreted as tensor index, x[torch.tensor(seq)], which will result either in an error or a different result (Triggered internally at /pytorch/torch/csrc/autograd/python_variable_indexing.cpp:345.)
+Validation - Loss: 0.8696, Dice: 0.0000, IoU: 0.0000
+
+Epoch 2/400
+----------------------------------------------------------------------
+Epoch 2/400: 100%|████████████████████████████████████████████████| 1/1 [00:01<00:00,  1.66s/it, loss=0.8279, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.90% | Median: 2.90% | Min: 2.90% | Max: 2.90%
+Training   - Loss: 0.8279, LR: 4.00e-04
+Validation - Loss: 0.8688, Dice: 0.0000, IoU: 0.0000
+
+Epoch 3/400
+----------------------------------------------------------------------
+Epoch 3/400: 100%|████████████████████████████████████████████████| 1/1 [00:01<00:00,  1.61s/it, loss=0.8279, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.43% | Median: 2.43% | Min: 2.43% | Max: 2.43%
+Training   - Loss: 0.8279, LR: 6.00e-04
+Validation - Loss: 0.8674, Dice: 0.0000, IoU: 0.0000
+
+Epoch 4/400
+----------------------------------------------------------------------
+Epoch 4/400: 100%|████████████████████████████████████████████████| 1/1 [00:01<00:00,  1.51s/it, loss=0.8124, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.77% | Median: 3.77% | Min: 3.77% | Max: 3.77%
+Training   - Loss: 0.8124, LR: 8.00e-04
+Validation - Loss: 0.8654, Dice: 0.0000, IoU: 0.0000
+
+Epoch 5/400
+----------------------------------------------------------------------
+Epoch 5/400: 100%|████████████████████████████████████████████████| 1/1 [00:01<00:00,  1.70s/it, loss=0.8196, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.13% | Median: 2.13% | Min: 2.13% | Max: 2.13%
+Training   - Loss: 0.8196, LR: 1.00e-03
+Validation - Loss: 0.8626, Dice: 0.0000, IoU: 0.0000
+
+Epoch 6/400
+----------------------------------------------------------------------
+Epoch 6/400: 100%|████████████████████████████████████████████████| 1/1 [00:01<00:00,  1.47s/it, loss=0.8084, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.52% | Median: 2.52% | Min: 2.52% | Max: 2.52%
+Training   - Loss: 0.8084, LR: 1.00e-03
+Validation - Loss: 0.8592, Dice: 0.0000, IoU: 0.0000
+
+Epoch 7/400
+----------------------------------------------------------------------
+Epoch 7/400: 100%|████████████████████████████████████████████████| 1/1 [00:01<00:00,  1.70s/it, loss=0.7976, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.32% | Median: 3.32% | Min: 3.32% | Max: 3.32%
+Training   - Loss: 0.7976, LR: 1.00e-03
+Validation - Loss: 0.8552, Dice: 0.0000, IoU: 0.0000
+
+Epoch 8/400
+----------------------------------------------------------------------
+Epoch 8/400: 100%|████████████████████████████████████████████████| 1/1 [00:01<00:00,  1.49s/it, loss=0.8024, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 1.87% | Median: 1.87% | Min: 1.87% | Max: 1.87%
+Training   - Loss: 0.8024, LR: 1.00e-03
+Validation - Loss: 0.8504, Dice: 0.0000, IoU: 0.0000
+
+Epoch 9/400
+----------------------------------------------------------------------
+Epoch 9/400: 100%|████████████████████████████████████████████████| 1/1 [00:01<00:00,  1.43s/it, loss=0.7989, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 1.25% | Median: 1.25% | Min: 1.25% | Max: 1.25%
+Training   - Loss: 0.7989, LR: 1.00e-03
+Validation - Loss: 0.8452, Dice: 0.0000, IoU: 0.0000
+
+Epoch 10/400
+----------------------------------------------------------------------
+Epoch 10/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.57s/it, loss=0.7920, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 1.33% | Median: 1.33% | Min: 1.33% | Max: 1.33%
+Training   - Loss: 0.7920, LR: 1.00e-03
+Validation - Loss: 0.8395, Dice: 0.0000, IoU: 0.0000
+
+Epoch 11/400
+----------------------------------------------------------------------
+Epoch 11/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.57s/it, loss=0.7700, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.30% | Median: 3.30% | Min: 3.30% | Max: 3.30%
+Training   - Loss: 0.7700, LR: 1.00e-03
+Validation - Loss: 0.8332, Dice: 0.0000, IoU: 0.0000
+
+Epoch 12/400
+----------------------------------------------------------------------
+Epoch 12/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.58s/it, loss=0.7717, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.16% | Median: 2.16% | Min: 2.16% | Max: 2.16%
+Training   - Loss: 0.7717, LR: 9.99e-04
+Validation - Loss: 0.8266, Dice: 0.0000, IoU: 0.0000
+
+Epoch 13/400
+----------------------------------------------------------------------
+Epoch 13/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.61s/it, loss=0.7643, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.52% | Median: 2.52% | Min: 2.52% | Max: 2.52%
+Training   - Loss: 0.7643, LR: 9.99e-04
+Validation - Loss: 0.8194, Dice: 0.0000, IoU: 0.0000
+
+Epoch 14/400
+----------------------------------------------------------------------
+Epoch 14/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.62s/it, loss=0.7674, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 0.93% | Median: 0.93% | Min: 0.93% | Max: 0.93%
+Training   - Loss: 0.7674, LR: 9.99e-04
+Validation - Loss: 0.8120, Dice: 0.0000, IoU: 0.0000
+
+Epoch 15/400
+----------------------------------------------------------------------
+Epoch 15/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.54s/it, loss=0.7538, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 1.94% | Median: 1.94% | Min: 1.94% | Max: 1.94%
+Training   - Loss: 0.7538, LR: 9.99e-04
+Validation - Loss: 0.8042, Dice: 0.0000, IoU: 0.0000
+
+Epoch 16/400
+----------------------------------------------------------------------
+Epoch 16/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.64s/it, loss=0.7517, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 1.70% | Median: 1.70% | Min: 1.70% | Max: 1.70%
+Training   - Loss: 0.7517, LR: 9.98e-04
+Validation - Loss: 0.7961, Dice: 0.0000, IoU: 0.0000
+
+Epoch 17/400
+----------------------------------------------------------------------
+Epoch 17/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.55s/it, loss=0.7312, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.42% | Median: 3.42% | Min: 3.42% | Max: 3.42%
+Training   - Loss: 0.7312, LR: 9.98e-04
+Validation - Loss: 0.7878, Dice: 0.0000, IoU: 0.0000
+
+Epoch 18/400
+----------------------------------------------------------------------
+Epoch 18/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.55s/it, loss=0.7372, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.86% | Median: 2.86% | Min: 2.86% | Max: 2.86%
+Training   - Loss: 0.7372, LR: 9.98e-04
+Validation - Loss: 0.7794, Dice: 0.0000, IoU: 0.0000
+
+Epoch 19/400
+----------------------------------------------------------------------
+Epoch 19/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.64s/it, loss=0.7283, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.29% | Median: 3.29% | Min: 3.29% | Max: 3.29%
+Training   - Loss: 0.7283, LR: 9.97e-04
+Validation - Loss: 0.7709, Dice: 0.0000, IoU: 0.0000
+
+Epoch 20/400
+----------------------------------------------------------------------
+Epoch 20/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.50s/it, loss=0.7412, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 1.23% | Median: 1.23% | Min: 1.23% | Max: 1.23%
+Training   - Loss: 0.7412, LR: 9.97e-04
+Validation - Loss: 0.7629, Dice: 0.0000, IoU: 0.0000
+
+Epoch 21/400
+----------------------------------------------------------------------
+Epoch 21/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.60s/it, loss=0.7209, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.02% | Median: 2.02% | Min: 2.02% | Max: 2.02%
+Training   - Loss: 0.7209, LR: 9.96e-04
+Validation - Loss: 0.7550, Dice: 0.0000, IoU: 0.0000
+
+Epoch 22/400
+----------------------------------------------------------------------
+Epoch 22/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.55s/it, loss=0.7226, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.73% | Median: 3.73% | Min: 3.73% | Max: 3.73%
+Training   - Loss: 0.7226, LR: 9.96e-04
+Validation - Loss: 0.7474, Dice: 0.0000, IoU: 0.0000
+
+Epoch 23/400
+----------------------------------------------------------------------
+Epoch 23/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.54s/it, loss=0.7305, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 1.81% | Median: 1.81% | Min: 1.81% | Max: 1.81%
+Training   - Loss: 0.7305, LR: 9.95e-04
+Validation - Loss: 0.7402, Dice: 0.0000, IoU: 0.0000
+
+Epoch 24/400
+----------------------------------------------------------------------
+Epoch 24/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.67s/it, loss=0.7118, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 4.76% | Median: 4.76% | Min: 4.76% | Max: 4.76%
+Training   - Loss: 0.7118, LR: 9.95e-04
+Validation - Loss: 0.7337, Dice: 0.0000, IoU: 0.0000
+
+Epoch 25/400
+----------------------------------------------------------------------
+Epoch 25/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.61s/it, loss=0.7145, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 1.92% | Median: 1.92% | Min: 1.92% | Max: 1.92%
+Training   - Loss: 0.7145, LR: 9.94e-04
+Validation - Loss: 0.7270, Dice: 0.0000, IoU: 0.0000
+
+Epoch 26/400
+----------------------------------------------------------------------
+Epoch 26/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.57s/it, loss=0.6970, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.94% | Median: 2.94% | Min: 2.94% | Max: 2.94%
+Training   - Loss: 0.6970, LR: 9.94e-04
+Validation - Loss: 0.7202, Dice: 0.0000, IoU: 0.0000
+
+Epoch 27/400
+----------------------------------------------------------------------
+Epoch 27/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.53s/it, loss=0.7048, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 1.91% | Median: 1.91% | Min: 1.91% | Max: 1.91%
+Training   - Loss: 0.7048, LR: 9.93e-04
+Validation - Loss: 0.7140, Dice: 0.0000, IoU: 0.0000
+
+Epoch 28/400
+----------------------------------------------------------------------
+Epoch 28/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.53s/it, loss=0.6914, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 1.94% | Median: 1.94% | Min: 1.94% | Max: 1.94%
+Training   - Loss: 0.6914, LR: 9.92e-04
+Validation - Loss: 0.7078, Dice: 0.0000, IoU: 0.0000
+
+Epoch 29/400
+----------------------------------------------------------------------
+Epoch 29/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.56s/it, loss=0.7088, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.05% | Median: 3.05% | Min: 3.05% | Max: 3.05%
+Training   - Loss: 0.7088, LR: 9.92e-04
+Validation - Loss: 0.7013, Dice: 0.0000, IoU: 0.0000
+
+Epoch 30/400
+----------------------------------------------------------------------
+Epoch 30/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.64s/it, loss=0.7077, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 1.86% | Median: 1.86% | Min: 1.86% | Max: 1.86%
+Training   - Loss: 0.7077, LR: 9.91e-04
+Validation - Loss: 0.6951, Dice: 0.0000, IoU: 0.0000
+
+Epoch 31/400
+----------------------------------------------------------------------
+Epoch 31/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.53s/it, loss=0.6830, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.49% | Median: 2.49% | Min: 2.49% | Max: 2.49%
+Training   - Loss: 0.6830, LR: 9.90e-04
+Validation - Loss: 0.6890, Dice: 0.0000, IoU: 0.0000
+
+Epoch 32/400
+----------------------------------------------------------------------
+Epoch 32/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.60s/it, loss=0.6884, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.34% | Median: 2.34% | Min: 2.34% | Max: 2.34%
+Training   - Loss: 0.6884, LR: 9.89e-04
+Validation - Loss: 0.6833, Dice: 0.0000, IoU: 0.0000
+
+Epoch 33/400
+----------------------------------------------------------------------
+Epoch 33/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.57s/it, loss=0.6879, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.41% | Median: 2.41% | Min: 2.41% | Max: 2.41%
+Training   - Loss: 0.6879, LR: 9.89e-04
+Validation - Loss: 0.6781, Dice: 0.0000, IoU: 0.0000
+
+Epoch 34/400
+----------------------------------------------------------------------
+Epoch 34/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.64s/it, loss=0.6719, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.31% | Median: 3.31% | Min: 3.31% | Max: 3.31%
+Training   - Loss: 0.6719, LR: 9.88e-04
+Validation - Loss: 0.6731, Dice: 0.0000, IoU: 0.0000
+
+Epoch 35/400
+----------------------------------------------------------------------
+Epoch 35/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.59s/it, loss=0.6760, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 1.97% | Median: 1.97% | Min: 1.97% | Max: 1.97%
+Training   - Loss: 0.6760, LR: 9.87e-04
+Validation - Loss: 0.6690, Dice: 0.0000, IoU: 0.0000
+
+Epoch 36/400
+----------------------------------------------------------------------
+Epoch 36/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.65s/it, loss=0.6833, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 1.73% | Median: 1.73% | Min: 1.73% | Max: 1.73%
+Training   - Loss: 0.6833, LR: 9.86e-04
+Validation - Loss: 0.6654, Dice: 0.0000, IoU: 0.0000
+
+Epoch 37/400
+----------------------------------------------------------------------
+Epoch 37/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.57s/it, loss=0.6669, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.76% | Median: 2.76% | Min: 2.76% | Max: 2.76%
+Training   - Loss: 0.6669, LR: 9.85e-04
+Validation - Loss: 0.6621, Dice: 0.0000, IoU: 0.0000
+
+Epoch 38/400
+----------------------------------------------------------------------
+Epoch 38/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.62s/it, loss=0.6968, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.98% | Median: 2.98% | Min: 2.98% | Max: 2.98%
+Training   - Loss: 0.6968, LR: 9.84e-04
+Validation - Loss: 0.6595, Dice: 0.0000, IoU: 0.0000
+
+Epoch 39/400
+----------------------------------------------------------------------
+Epoch 39/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.59s/it, loss=0.7091, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.70% | Median: 2.70% | Min: 2.70% | Max: 2.70%
+Training   - Loss: 0.7091, LR: 9.83e-04
+Validation - Loss: 0.6574, Dice: 0.0000, IoU: 0.0000
+
+Epoch 40/400
+----------------------------------------------------------------------
+Epoch 40/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.58s/it, loss=0.6736, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 1.57% | Median: 1.57% | Min: 1.57% | Max: 1.57%
+Training   - Loss: 0.6736, LR: 9.82e-04
+Validation - Loss: 0.6558, Dice: 0.0000, IoU: 0.0000
+
+Epoch 41/400
+----------------------------------------------------------------------
+Epoch 41/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.62s/it, loss=0.6801, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.47% | Median: 3.47% | Min: 3.47% | Max: 3.47%
+Training   - Loss: 0.6801, LR: 9.81e-04
+Validation - Loss: 0.6543, Dice: 0.0000, IoU: 0.0000
+
+Epoch 42/400
+----------------------------------------------------------------------
+Epoch 42/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.61s/it, loss=0.6650, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 1.71% | Median: 1.71% | Min: 1.71% | Max: 1.71%
+Training   - Loss: 0.6650, LR: 9.80e-04
+Validation - Loss: 0.6530, Dice: 0.0000, IoU: 0.0000
+
+Epoch 43/400
+----------------------------------------------------------------------
+Epoch 43/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.53s/it, loss=0.6765, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.86% | Median: 2.86% | Min: 2.86% | Max: 2.86%
+Training   - Loss: 0.6765, LR: 9.79e-04
+Validation - Loss: 0.6519, Dice: 0.0000, IoU: 0.0000
+
+Epoch 44/400
+----------------------------------------------------------------------
+Epoch 44/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.53s/it, loss=0.6943, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 0.74% | Median: 0.74% | Min: 0.74% | Max: 0.74%
+Training   - Loss: 0.6943, LR: 9.77e-04
+Validation - Loss: 0.6509, Dice: 0.0000, IoU: 0.0000
+
+Epoch 45/400
+----------------------------------------------------------------------
+Epoch 45/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.55s/it, loss=0.6471, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.73% | Median: 2.73% | Min: 2.73% | Max: 2.73%
+Training   - Loss: 0.6471, LR: 9.76e-04
+Validation - Loss: 0.6499, Dice: 0.0000, IoU: 0.0000
+
+Epoch 46/400
+----------------------------------------------------------------------
+Epoch 46/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.60s/it, loss=0.6554, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.11% | Median: 3.11% | Min: 3.11% | Max: 3.11%
+Training   - Loss: 0.6554, LR: 9.75e-04
+Validation - Loss: 0.6492, Dice: 0.0000, IoU: 0.0000
+
+Epoch 47/400
+----------------------------------------------------------------------
+Epoch 47/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.67s/it, loss=0.6439, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.63% | Median: 2.63% | Min: 2.63% | Max: 2.63%
+Training   - Loss: 0.6439, LR: 9.74e-04
+Validation - Loss: 0.6489, Dice: 0.0000, IoU: 0.0000
+
+Epoch 48/400
+----------------------------------------------------------------------
+Epoch 48/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.53s/it, loss=0.6712, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 1.13% | Median: 1.13% | Min: 1.13% | Max: 1.13%
+Training   - Loss: 0.6712, LR: 9.72e-04
+Validation - Loss: 0.6488, Dice: 0.0000, IoU: 0.0000
+
+Epoch 49/400
+----------------------------------------------------------------------
+Epoch 49/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.56s/it, loss=0.6308, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.59% | Median: 3.59% | Min: 3.59% | Max: 3.59%
+Training   - Loss: 0.6308, LR: 9.71e-04
+Validation - Loss: 0.6485, Dice: 0.0000, IoU: 0.0000
+
+Epoch 50/400
+----------------------------------------------------------------------
+Epoch 50/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.55s/it, loss=0.6634, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.22% | Median: 2.22% | Min: 2.22% | Max: 2.22%
+Training   - Loss: 0.6634, LR: 9.70e-04
+Validation - Loss: 0.6487, Dice: 0.0000, IoU: 0.0000
+
+Epoch 51/400
+----------------------------------------------------------------------
+Epoch 51/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.73s/it, loss=0.6907, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.25% | Median: 3.25% | Min: 3.25% | Max: 3.25%
+Training   - Loss: 0.6907, LR: 9.68e-04
+Validation - Loss: 0.6487, Dice: 0.0000, IoU: 0.0000
+
+Epoch 52/400
+----------------------------------------------------------------------
+Epoch 52/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.60s/it, loss=0.6728, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 0.29% | Median: 0.29% | Min: 0.29% | Max: 0.29%
+   ⚠️  WARNING: Very low foreground! Consider tuning pos_sample_ratio.
+Training   - Loss: 0.6728, LR: 9.67e-04
+Validation - Loss: 0.6487, Dice: 0.0000, IoU: 0.0000
+
+Epoch 53/400
+----------------------------------------------------------------------
+Epoch 53/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.58s/it, loss=0.6661, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.18% | Median: 3.18% | Min: 3.18% | Max: 3.18%
+Training   - Loss: 0.6661, LR: 9.65e-04
+Validation - Loss: 0.6485, Dice: 0.0000, IoU: 0.0000
+
+Epoch 54/400
+----------------------------------------------------------------------
+Epoch 54/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.51s/it, loss=0.6667, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.10% | Median: 3.10% | Min: 3.10% | Max: 3.10%
+Training   - Loss: 0.6667, LR: 9.64e-04
+Validation - Loss: 0.6484, Dice: 0.0000, IoU: 0.0000
+
+Epoch 55/400
+----------------------------------------------------------------------
+Epoch 55/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.63s/it, loss=0.6422, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 1.37% | Median: 1.37% | Min: 1.37% | Max: 1.37%
+Training   - Loss: 0.6422, LR: 9.63e-04
+Validation - Loss: 0.6482, Dice: 0.0000, IoU: 0.0000
+
+Epoch 56/400
+----------------------------------------------------------------------
+Epoch 56/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.55s/it, loss=0.6606, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 1.92% | Median: 1.92% | Min: 1.92% | Max: 1.92%
+Training   - Loss: 0.6606, LR: 9.61e-04
+Validation - Loss: 0.6485, Dice: 0.0000, IoU: 0.0000
+
+Epoch 57/400
+----------------------------------------------------------------------
+Epoch 57/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.63s/it, loss=0.6481, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.30% | Median: 2.30% | Min: 2.30% | Max: 2.30%
+Training   - Loss: 0.6481, LR: 9.59e-04
+Validation - Loss: 0.6488, Dice: 0.0000, IoU: 0.0000
+
+Epoch 58/400
+----------------------------------------------------------------------
+Epoch 58/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.51s/it, loss=0.6692, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.06% | Median: 3.06% | Min: 3.06% | Max: 3.06%
+Training   - Loss: 0.6692, LR: 9.58e-04
+Validation - Loss: 0.6484, Dice: 0.0000, IoU: 0.0000
+
+Epoch 59/400
+----------------------------------------------------------------------
+Epoch 59/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.61s/it, loss=0.6681, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.21% | Median: 3.21% | Min: 3.21% | Max: 3.21%
+Training   - Loss: 0.6681, LR: 9.56e-04
+Validation - Loss: 0.6487, Dice: 0.0000, IoU: 0.0000
+
+Epoch 60/400
+----------------------------------------------------------------------
+Epoch 60/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.45s/it, loss=0.6393, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.00% | Median: 3.00% | Min: 3.00% | Max: 3.00%
+Training   - Loss: 0.6393, LR: 9.55e-04
+Validation - Loss: 0.6486, Dice: 0.0000, IoU: 0.0000
+
+Epoch 61/400
+----------------------------------------------------------------------
+Epoch 61/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.56s/it, loss=0.6427, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 1.99% | Median: 1.99% | Min: 1.99% | Max: 1.99%
+Training   - Loss: 0.6427, LR: 9.53e-04
+Validation - Loss: 0.6488, Dice: 0.0000, IoU: 0.0000
+
+Epoch 62/400
+----------------------------------------------------------------------
+Epoch 62/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.64s/it, loss=0.6638, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.34% | Median: 2.34% | Min: 2.34% | Max: 2.34%
+Training   - Loss: 0.6638, LR: 9.51e-04
+Validation - Loss: 0.6485, Dice: 0.0000, IoU: 0.0000
+
+Epoch 63/400
+----------------------------------------------------------------------
+Epoch 63/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.50s/it, loss=0.6813, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.98% | Median: 2.98% | Min: 2.98% | Max: 2.98%
+Training   - Loss: 0.6813, LR: 9.49e-04
+Validation - Loss: 0.6484, Dice: 0.0000, IoU: 0.0000
+
+Epoch 64/400
+----------------------------------------------------------------------
+Epoch 64/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.59s/it, loss=0.6501, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.45% | Median: 2.45% | Min: 2.45% | Max: 2.45%
+Training   - Loss: 0.6501, LR: 9.48e-04
+Validation - Loss: 0.6484, Dice: 0.0000, IoU: 0.0000
+
+Epoch 65/400
+----------------------------------------------------------------------
+Epoch 65/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.52s/it, loss=0.6440, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.92% | Median: 2.92% | Min: 2.92% | Max: 2.92%
+Training   - Loss: 0.6440, LR: 9.46e-04
+Validation - Loss: 0.6481, Dice: 0.0000, IoU: 0.0000
+
+Epoch 66/400
+----------------------------------------------------------------------
+Epoch 66/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.51s/it, loss=0.6278, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.87% | Median: 2.87% | Min: 2.87% | Max: 2.87%
+Training   - Loss: 0.6278, LR: 9.44e-04
+Validation - Loss: 0.6475, Dice: 0.0000, IoU: 0.0000
+
+Epoch 67/400
+----------------------------------------------------------------------
+Epoch 67/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.46s/it, loss=0.6502, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 1.68% | Median: 1.68% | Min: 1.68% | Max: 1.68%
+Training   - Loss: 0.6502, LR: 9.42e-04
+Validation - Loss: 0.6470, Dice: 0.0000, IoU: 0.0000
+
+Epoch 68/400
+----------------------------------------------------------------------
+Epoch 68/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.62s/it, loss=0.6239, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.00% | Median: 3.00% | Min: 3.00% | Max: 3.00%
+Training   - Loss: 0.6239, LR: 9.40e-04
+Validation - Loss: 0.6465, Dice: 0.0000, IoU: 0.0000
+
+Epoch 69/400
+----------------------------------------------------------------------
+Epoch 69/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.49s/it, loss=0.6426, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.42% | Median: 2.42% | Min: 2.42% | Max: 2.42%
+Training   - Loss: 0.6426, LR: 9.39e-04
+Validation - Loss: 0.6459, Dice: 0.0000, IoU: 0.0000
+
+Epoch 70/400
+----------------------------------------------------------------------
+Epoch 70/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.53s/it, loss=0.6455, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.72% | Median: 3.72% | Min: 3.72% | Max: 3.72%
+Training   - Loss: 0.6455, LR: 9.37e-04
+Validation - Loss: 0.6456, Dice: 0.0000, IoU: 0.0000
+
+Epoch 71/400
+----------------------------------------------------------------------
+Epoch 71/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.54s/it, loss=0.6211, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.43% | Median: 3.43% | Min: 3.43% | Max: 3.43%
+Training   - Loss: 0.6211, LR: 9.35e-04
+Validation - Loss: 0.6453, Dice: 0.0000, IoU: 0.0000
+
+Epoch 72/400
+----------------------------------------------------------------------
+Epoch 72/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.60s/it, loss=0.6141, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.65% | Median: 2.65% | Min: 2.65% | Max: 2.65%
+Training   - Loss: 0.6141, LR: 9.33e-04
+Validation - Loss: 0.6452, Dice: 0.0000, IoU: 0.0000
+
+Epoch 73/400
+----------------------------------------------------------------------
+Epoch 73/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.52s/it, loss=0.6398, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.68% | Median: 2.68% | Min: 2.68% | Max: 2.68%
+Training   - Loss: 0.6398, LR: 9.31e-04
+Validation - Loss: 0.6444, Dice: 0.0000, IoU: 0.0000
+
+Epoch 74/400
+----------------------------------------------------------------------
+Epoch 74/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.68s/it, loss=0.6145, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 1.75% | Median: 1.75% | Min: 1.75% | Max: 1.75%
+Training   - Loss: 0.6145, LR: 9.29e-04
+Validation - Loss: 0.6436, Dice: 0.0000, IoU: 0.0000
+
+Epoch 75/400
+----------------------------------------------------------------------
+Epoch 75/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.61s/it, loss=0.6594, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.52% | Median: 2.52% | Min: 2.52% | Max: 2.52%
+Training   - Loss: 0.6594, LR: 9.27e-04
+Validation - Loss: 0.6431, Dice: 0.0000, IoU: 0.0000
+
+Epoch 76/400
+----------------------------------------------------------------------
+Epoch 76/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.58s/it, loss=0.6656, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.22% | Median: 3.22% | Min: 3.22% | Max: 3.22%
+Training   - Loss: 0.6656, LR: 9.24e-04
+Validation - Loss: 0.6430, Dice: 0.0000, IoU: 0.0000
+
+Epoch 77/400
+----------------------------------------------------------------------
+Epoch 77/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.54s/it, loss=0.6120, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.15% | Median: 2.15% | Min: 2.15% | Max: 2.15%
+Training   - Loss: 0.6120, LR: 9.22e-04
+Validation - Loss: 0.6425, Dice: 0.0000, IoU: 0.0000
+
+Epoch 78/400
+----------------------------------------------------------------------
+Epoch 78/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.57s/it, loss=0.6586, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.62% | Median: 2.62% | Min: 2.62% | Max: 2.62%
+Training   - Loss: 0.6586, LR: 9.20e-04
+Validation - Loss: 0.6421, Dice: 0.0001, IoU: 0.0001
+
+✓ Best model saved (epoch 78, dice=0.0001)
+
+Epoch 79/400
+----------------------------------------------------------------------
+Epoch 79/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.44s/it, loss=0.5922, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.80% | Median: 2.80% | Min: 2.80% | Max: 2.80%
+Training   - Loss: 0.5922, LR: 9.18e-04
+Validation - Loss: 0.6415, Dice: 0.0074, IoU: 0.0037
+
+✓ Best model saved (epoch 79, dice=0.0074)
+
+Epoch 80/400
+----------------------------------------------------------------------
+Epoch 80/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.57s/it, loss=0.6119, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.51% | Median: 3.51% | Min: 3.51% | Max: 3.51%
+Training   - Loss: 0.6119, LR: 9.16e-04
+Validation - Loss: 0.6406, Dice: 0.0155, IoU: 0.0078
+
+✓ Best model saved (epoch 80, dice=0.0155)
+
+Epoch 81/400
+----------------------------------------------------------------------
+Epoch 81/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.55s/it, loss=0.6163, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.55% | Median: 2.55% | Min: 2.55% | Max: 2.55%
+Training   - Loss: 0.6163, LR: 9.14e-04
+Validation - Loss: 0.6397, Dice: 0.0362, IoU: 0.0184
+
+✓ Best model saved (epoch 81, dice=0.0362)
+
+Epoch 82/400
+----------------------------------------------------------------------
+Epoch 82/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.58s/it, loss=0.6346, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.85% | Median: 2.85% | Min: 2.85% | Max: 2.85%
+Training   - Loss: 0.6346, LR: 9.11e-04
+Validation - Loss: 0.6383, Dice: 0.0859, IoU: 0.0449
+
+✓ Best model saved (epoch 82, dice=0.0859)
+
+Epoch 83/400
+----------------------------------------------------------------------
+Epoch 83/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.64s/it, loss=0.6556, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.16% | Median: 2.16% | Min: 2.16% | Max: 2.16%
+Training   - Loss: 0.6556, LR: 9.09e-04
+Validation - Loss: 0.6365, Dice: 0.1803, IoU: 0.0991
+
+✓ Best model saved (epoch 83, dice=0.1803)
+
+Epoch 84/400
+----------------------------------------------------------------------
+Epoch 84/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.49s/it, loss=0.6570, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.35% | Median: 2.35% | Min: 2.35% | Max: 2.35%
+Training   - Loss: 0.6570, LR: 9.07e-04
+Validation - Loss: 0.6352, Dice: 0.2040, IoU: 0.1136
+
+✓ Best model saved (epoch 84, dice=0.2040)
+
+Epoch 85/400
+----------------------------------------------------------------------
+Epoch 85/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.60s/it, loss=0.6545, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 1.85% | Median: 1.85% | Min: 1.85% | Max: 1.85%
+Training   - Loss: 0.6545, LR: 9.05e-04
+Validation - Loss: 0.6348, Dice: 0.1928, IoU: 0.1067
+
+Epoch 86/400
+----------------------------------------------------------------------
+Epoch 86/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.68s/it, loss=0.6373, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.08% | Median: 2.08% | Min: 2.08% | Max: 2.08%
+Training   - Loss: 0.6373, LR: 9.02e-04
+Validation - Loss: 0.6333, Dice: 0.1881, IoU: 0.1038
+
+Epoch 87/400
+----------------------------------------------------------------------
+Epoch 87/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.59s/it, loss=0.6459, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.69% | Median: 3.69% | Min: 3.69% | Max: 3.69%
+Training   - Loss: 0.6459, LR: 9.00e-04
+Validation - Loss: 0.6329, Dice: 0.1798, IoU: 0.0988
+
+Epoch 88/400
+----------------------------------------------------------------------
+Epoch 88/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.43s/it, loss=0.6045, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.29% | Median: 3.29% | Min: 3.29% | Max: 3.29%
+Training   - Loss: 0.6045, LR: 8.97e-04
+Validation - Loss: 0.6338, Dice: 0.0989, IoU: 0.0520
+
+Epoch 89/400
+----------------------------------------------------------------------
+Epoch 89/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.55s/it, loss=0.6245, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.55% | Median: 3.55% | Min: 3.55% | Max: 3.55%
+Training   - Loss: 0.6245, LR: 8.95e-04
+Validation - Loss: 0.6351, Dice: 0.0213, IoU: 0.0107
+
+Epoch 90/400
+----------------------------------------------------------------------
+Epoch 90/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.54s/it, loss=0.6441, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 1.43% | Median: 1.43% | Min: 1.43% | Max: 1.43%
+Training   - Loss: 0.6441, LR: 8.93e-04
+Validation - Loss: 0.6378, Dice: 0.0000, IoU: 0.0000
+
+Epoch 91/400
+----------------------------------------------------------------------
+Epoch 91/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.46s/it, loss=0.6340, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.52% | Median: 2.52% | Min: 2.52% | Max: 2.52%
+Training   - Loss: 0.6340, LR: 8.90e-04
+Validation - Loss: 0.6398, Dice: 0.0000, IoU: 0.0000
+
+Epoch 92/400
+----------------------------------------------------------------------
+Epoch 92/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.57s/it, loss=0.6227, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.31% | Median: 2.31% | Min: 2.31% | Max: 2.31%
+Training   - Loss: 0.6227, LR: 8.88e-04
+Validation - Loss: 0.6412, Dice: 0.0000, IoU: 0.0000
+
+Epoch 93/400
+----------------------------------------------------------------------
+Epoch 93/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.49s/it, loss=0.6301, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.78% | Median: 2.78% | Min: 2.78% | Max: 2.78%
+Training   - Loss: 0.6301, LR: 8.85e-04
+Validation - Loss: 0.6422, Dice: 0.0000, IoU: 0.0000
+
+Epoch 94/400
+----------------------------------------------------------------------
+Epoch 94/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.51s/it, loss=0.6149, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.17% | Median: 3.17% | Min: 3.17% | Max: 3.17%
+Training   - Loss: 0.6149, LR: 8.82e-04
+Validation - Loss: 0.6423, Dice: 0.0000, IoU: 0.0000
+
+Epoch 95/400
+----------------------------------------------------------------------
+Epoch 95/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.67s/it, loss=0.6429, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.20% | Median: 2.20% | Min: 2.20% | Max: 2.20%
+Training   - Loss: 0.6429, LR: 8.80e-04
+Validation - Loss: 0.6422, Dice: 0.0000, IoU: 0.0000
+
+Epoch 96/400
+----------------------------------------------------------------------
+Epoch 96/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.57s/it, loss=0.6409, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.11% | Median: 3.11% | Min: 3.11% | Max: 3.11%
+Training   - Loss: 0.6409, LR: 8.77e-04
+Validation - Loss: 0.6422, Dice: 0.0000, IoU: 0.0000
+
+Epoch 97/400
+----------------------------------------------------------------------
+Epoch 97/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.54s/it, loss=0.6405, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.31% | Median: 2.31% | Min: 2.31% | Max: 2.31%
+Training   - Loss: 0.6405, LR: 8.75e-04
+Validation - Loss: 0.6421, Dice: 0.0000, IoU: 0.0000
+
+Epoch 98/400
+----------------------------------------------------------------------
+Epoch 98/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.60s/it, loss=0.6088, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.45% | Median: 2.45% | Min: 2.45% | Max: 2.45%
+Training   - Loss: 0.6088, LR: 8.72e-04
+Validation - Loss: 0.6419, Dice: 0.0000, IoU: 0.0000
+
+Epoch 99/400
+----------------------------------------------------------------------
+Epoch 99/400: 100%|███████████████████████████████████████████████| 1/1 [00:01<00:00,  1.64s/it, loss=0.6214, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.79% | Median: 2.79% | Min: 2.79% | Max: 2.79%
+Training   - Loss: 0.6214, LR: 8.69e-04
+Validation - Loss: 0.6416, Dice: 0.0000, IoU: 0.0000
+
+Epoch 100/400
+----------------------------------------------------------------------
+Epoch 100/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.53s/it, loss=0.6435, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.37% | Median: 3.37% | Min: 3.37% | Max: 3.37%
+Training   - Loss: 0.6435, LR: 8.67e-04
+Validation - Loss: 0.6420, Dice: 0.0000, IoU: 0.0000
+
+Epoch 101/400
+----------------------------------------------------------------------
+Epoch 101/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.52s/it, loss=0.6189, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.96% | Median: 2.96% | Min: 2.96% | Max: 2.96%
+Training   - Loss: 0.6189, LR: 8.64e-04
+Validation - Loss: 0.6427, Dice: 0.0158, IoU: 0.0080
+
+Epoch 102/400
+----------------------------------------------------------------------
+Epoch 102/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.66s/it, loss=0.6309, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.80% | Median: 2.80% | Min: 2.80% | Max: 2.80%
+Training   - Loss: 0.6309, LR: 8.61e-04
+Validation - Loss: 0.6434, Dice: 0.0278, IoU: 0.0141
+
+Epoch 103/400
+----------------------------------------------------------------------
+Epoch 103/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.59s/it, loss=0.6031, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.99% | Median: 3.99% | Min: 3.99% | Max: 3.99%
+Training   - Loss: 0.6031, LR: 8.58e-04
+Validation - Loss: 0.6428, Dice: 0.0459, IoU: 0.0235
+
+Epoch 104/400
+----------------------------------------------------------------------
+Epoch 104/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.74s/it, loss=0.6379, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.21% | Median: 3.21% | Min: 3.21% | Max: 3.21%
+Training   - Loss: 0.6379, LR: 8.56e-04
+Validation - Loss: 0.6423, Dice: 0.0611, IoU: 0.0315
+
+Epoch 105/400
+----------------------------------------------------------------------
+Epoch 105/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.55s/it, loss=0.6469, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.09% | Median: 2.09% | Min: 2.09% | Max: 2.09%
+Training   - Loss: 0.6469, LR: 8.53e-04
+Validation - Loss: 0.6420, Dice: 0.0642, IoU: 0.0331
+
+Epoch 106/400
+----------------------------------------------------------------------
+Epoch 106/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.59s/it, loss=0.6557, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 1.00% | Median: 1.00% | Min: 1.00% | Max: 1.00%
+Training   - Loss: 0.6557, LR: 8.50e-04
+Validation - Loss: 0.6413, Dice: 0.0707, IoU: 0.0366
+
+Epoch 107/400
+----------------------------------------------------------------------
+Epoch 107/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.59s/it, loss=0.5964, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.17% | Median: 3.17% | Min: 3.17% | Max: 3.17%
+Training   - Loss: 0.5964, LR: 8.47e-04
+Validation - Loss: 0.6397, Dice: 0.0869, IoU: 0.0454
+
+Epoch 108/400
+----------------------------------------------------------------------
+Epoch 108/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.68s/it, loss=0.6172, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 1.58% | Median: 1.58% | Min: 1.58% | Max: 1.58%
+Training   - Loss: 0.6172, LR: 8.44e-04
+Validation - Loss: 0.6382, Dice: 0.1048, IoU: 0.0553
+
+Epoch 109/400
+----------------------------------------------------------------------
+Epoch 109/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.58s/it, loss=0.6197, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 1.74% | Median: 1.74% | Min: 1.74% | Max: 1.74%
+Training   - Loss: 0.6197, LR: 8.41e-04
+Validation - Loss: 0.6365, Dice: 0.1370, IoU: 0.0735
+
+Epoch 110/400
+----------------------------------------------------------------------
+Epoch 110/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.57s/it, loss=0.5907, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.62% | Median: 2.62% | Min: 2.62% | Max: 2.62%
+Training   - Loss: 0.5907, LR: 8.39e-04
+Validation - Loss: 0.6346, Dice: 0.1821, IoU: 0.1002
+
+Epoch 111/400
+----------------------------------------------------------------------
+Epoch 111/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.53s/it, loss=0.6180, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.15% | Median: 3.15% | Min: 3.15% | Max: 3.15%
+Training   - Loss: 0.6180, LR: 8.36e-04
+Validation - Loss: 0.6339, Dice: 0.2136, IoU: 0.1196
+
+✓ Best model saved (epoch 111, dice=0.2136)
+
+Epoch 112/400
+----------------------------------------------------------------------
+Epoch 112/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.71s/it, loss=0.6116, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.45% | Median: 3.45% | Min: 3.45% | Max: 3.45%
+Training   - Loss: 0.6116, LR: 8.33e-04
+Validation - Loss: 0.6338, Dice: 0.2242, IoU: 0.1262
+
+✓ Best model saved (epoch 112, dice=0.2242)
+
+Epoch 113/400
+----------------------------------------------------------------------
+Epoch 113/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.51s/it, loss=0.6391, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.79% | Median: 2.79% | Min: 2.79% | Max: 2.79%
+Training   - Loss: 0.6391, LR: 8.30e-04
+Validation - Loss: 0.6341, Dice: 0.2150, IoU: 0.1204
+
+Epoch 114/400
+----------------------------------------------------------------------
+Epoch 114/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.55s/it, loss=0.6016, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.39% | Median: 2.39% | Min: 2.39% | Max: 2.39%
+Training   - Loss: 0.6016, LR: 8.27e-04
+Validation - Loss: 0.6351, Dice: 0.1608, IoU: 0.0874
+
+Epoch 115/400
+----------------------------------------------------------------------
+Epoch 115/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.56s/it, loss=0.6413, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 1.22% | Median: 1.22% | Min: 1.22% | Max: 1.22%
+Training   - Loss: 0.6413, LR: 8.24e-04
+Validation - Loss: 0.6362, Dice: 0.1067, IoU: 0.0563
+
+Epoch 116/400
+----------------------------------------------------------------------
+Epoch 116/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.59s/it, loss=0.6573, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 4.12% | Median: 4.12% | Min: 4.12% | Max: 4.12%
+Training   - Loss: 0.6573, LR: 8.21e-04
+Validation - Loss: 0.6372, Dice: 0.0601, IoU: 0.0310
+
+Epoch 117/400
+----------------------------------------------------------------------
+Epoch 117/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.56s/it, loss=0.6427, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 1.96% | Median: 1.96% | Min: 1.96% | Max: 1.96%
+Training   - Loss: 0.6427, LR: 8.18e-04
+Validation - Loss: 0.6384, Dice: 0.0100, IoU: 0.0050
+
+Epoch 118/400
+----------------------------------------------------------------------
+Epoch 118/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.66s/it, loss=0.6192, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.17% | Median: 2.17% | Min: 2.17% | Max: 2.17%
+Training   - Loss: 0.6192, LR: 8.14e-04
+Validation - Loss: 0.6388, Dice: 0.0001, IoU: 0.0000
+
+Epoch 119/400
+----------------------------------------------------------------------
+Epoch 119/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.66s/it, loss=0.6418, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.11% | Median: 3.11% | Min: 3.11% | Max: 3.11%
+Training   - Loss: 0.6418, LR: 8.11e-04
+Validation - Loss: 0.6386, Dice: 0.0000, IoU: 0.0000
+
+Epoch 120/400
+----------------------------------------------------------------------
+Epoch 120/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.63s/it, loss=0.6329, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 4.60% | Median: 4.60% | Min: 4.60% | Max: 4.60%
+Training   - Loss: 0.6329, LR: 8.08e-04
+Validation - Loss: 0.6387, Dice: 0.0000, IoU: 0.0000
+
+Epoch 121/400
+----------------------------------------------------------------------
+Epoch 121/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.62s/it, loss=0.5959, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.74% | Median: 2.74% | Min: 2.74% | Max: 2.74%
+Training   - Loss: 0.5959, LR: 8.05e-04
+Validation - Loss: 0.6391, Dice: 0.0000, IoU: 0.0000
+
+Epoch 122/400
+----------------------------------------------------------------------
+Epoch 122/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.52s/it, loss=0.6093, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.88% | Median: 2.88% | Min: 2.88% | Max: 2.88%
+Training   - Loss: 0.6093, LR: 8.02e-04
+Validation - Loss: 0.6392, Dice: 0.0001, IoU: 0.0000
+
+Epoch 123/400
+----------------------------------------------------------------------
+Epoch 123/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.56s/it, loss=0.6403, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 1.97% | Median: 1.97% | Min: 1.97% | Max: 1.97%
+Training   - Loss: 0.6403, LR: 7.99e-04
+Validation - Loss: 0.6395, Dice: 0.0016, IoU: 0.0008
+
+Epoch 124/400
+----------------------------------------------------------------------
+Epoch 124/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.57s/it, loss=0.6334, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 1.75% | Median: 1.75% | Min: 1.75% | Max: 1.75%
+Training   - Loss: 0.6334, LR: 7.96e-04
+Validation - Loss: 0.6402, Dice: 0.0089, IoU: 0.0045
+
+Epoch 125/400
+----------------------------------------------------------------------
+Epoch 125/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.51s/it, loss=0.6021, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.72% | Median: 2.72% | Min: 2.72% | Max: 2.72%
+Training   - Loss: 0.6021, LR: 7.92e-04
+Validation - Loss: 0.6408, Dice: 0.0210, IoU: 0.0106
+
+Epoch 126/400
+----------------------------------------------------------------------
+Epoch 126/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.63s/it, loss=0.5737, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.60% | Median: 3.60% | Min: 3.60% | Max: 3.60%
+Training   - Loss: 0.5737, LR: 7.89e-04
+Validation - Loss: 0.6407, Dice: 0.0263, IoU: 0.0133
+
+Epoch 127/400
+----------------------------------------------------------------------
+Epoch 127/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.53s/it, loss=0.5848, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.76% | Median: 2.76% | Min: 2.76% | Max: 2.76%
+Training   - Loss: 0.5848, LR: 7.86e-04
+Validation - Loss: 0.6410, Dice: 0.0263, IoU: 0.0134
+
+Epoch 128/400
+----------------------------------------------------------------------
+Epoch 128/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.57s/it, loss=0.6780, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.12% | Median: 2.12% | Min: 2.12% | Max: 2.12%
+Training   - Loss: 0.6780, LR: 7.83e-04
+Validation - Loss: 0.6415, Dice: 0.0271, IoU: 0.0137
+
+Epoch 129/400
+----------------------------------------------------------------------
+Epoch 129/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.61s/it, loss=0.5818, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.15% | Median: 2.15% | Min: 2.15% | Max: 2.15%
+Training   - Loss: 0.5818, LR: 7.79e-04
+Validation - Loss: 0.6420, Dice: 0.0312, IoU: 0.0159
+
+Epoch 130/400
+----------------------------------------------------------------------
+Epoch 130/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.52s/it, loss=0.6373, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.20% | Median: 3.20% | Min: 3.20% | Max: 3.20%
+Training   - Loss: 0.6373, LR: 7.76e-04
+Validation - Loss: 0.6427, Dice: 0.0353, IoU: 0.0180
+
+Epoch 131/400
+----------------------------------------------------------------------
+Epoch 131/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.66s/it, loss=0.5747, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.78% | Median: 2.78% | Min: 2.78% | Max: 2.78%
+Training   - Loss: 0.5747, LR: 7.73e-04
+Validation - Loss: 0.6427, Dice: 0.0362, IoU: 0.0184
+
+Epoch 132/400
+----------------------------------------------------------------------
+Epoch 132/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.63s/it, loss=0.6573, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 1.51% | Median: 1.51% | Min: 1.51% | Max: 1.51%
+Training   - Loss: 0.6573, LR: 7.69e-04
+Validation - Loss: 0.6407, Dice: 0.0744, IoU: 0.0386
+
+Epoch 133/400
+----------------------------------------------------------------------
+Epoch 133/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.64s/it, loss=0.5924, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.58% | Median: 3.58% | Min: 3.58% | Max: 3.58%
+Training   - Loss: 0.5924, LR: 7.66e-04
+Validation - Loss: 0.6383, Dice: 0.1153, IoU: 0.0612
+
+Epoch 134/400
+----------------------------------------------------------------------
+Epoch 134/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.64s/it, loss=0.5628, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.01% | Median: 3.01% | Min: 3.01% | Max: 3.01%
+Training   - Loss: 0.5628, LR: 7.63e-04
+Validation - Loss: 0.6364, Dice: 0.1597, IoU: 0.0868
+
+Epoch 135/400
+----------------------------------------------------------------------
+Epoch 135/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.64s/it, loss=0.6353, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.71% | Median: 2.71% | Min: 2.71% | Max: 2.71%
+Training   - Loss: 0.6353, LR: 7.59e-04
+Validation - Loss: 0.6336, Dice: 0.2027, IoU: 0.1127
+
+Epoch 136/400
+----------------------------------------------------------------------
+Epoch 136/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.60s/it, loss=0.6116, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.36% | Median: 2.36% | Min: 2.36% | Max: 2.36%
+Training   - Loss: 0.6116, LR: 7.56e-04
+Validation - Loss: 0.6308, Dice: 0.2295, IoU: 0.1296
+
+✓ Best model saved (epoch 136, dice=0.2295)
+
+Epoch 137/400
+----------------------------------------------------------------------
+Epoch 137/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.51s/it, loss=0.5555, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 4.25% | Median: 4.25% | Min: 4.25% | Max: 4.25%
+Training   - Loss: 0.5555, LR: 7.52e-04
+Validation - Loss: 0.6300, Dice: 0.2505, IoU: 0.1432
+
+✓ Best model saved (epoch 137, dice=0.2505)
+
+Epoch 138/400
+----------------------------------------------------------------------
+Epoch 138/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.56s/it, loss=0.6106, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.26% | Median: 2.26% | Min: 2.26% | Max: 2.26%
+Training   - Loss: 0.6106, LR: 7.49e-04
+Validation - Loss: 0.6288, Dice: 0.2641, IoU: 0.1521
+
+✓ Best model saved (epoch 138, dice=0.2641)
+
+Epoch 139/400
+----------------------------------------------------------------------
+Epoch 139/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.45s/it, loss=0.5715, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.90% | Median: 2.90% | Min: 2.90% | Max: 2.90%
+Training   - Loss: 0.5715, LR: 7.45e-04
+Validation - Loss: 0.6273, Dice: 0.2620, IoU: 0.1507
+
+Epoch 140/400
+----------------------------------------------------------------------
+Epoch 140/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.56s/it, loss=0.6196, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.33% | Median: 2.33% | Min: 2.33% | Max: 2.33%
+Training   - Loss: 0.6196, LR: 7.42e-04
+Validation - Loss: 0.6264, Dice: 0.2500, IoU: 0.1428
+
+Epoch 141/400
+----------------------------------------------------------------------
+Epoch 141/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.57s/it, loss=0.5915, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.70% | Median: 2.70% | Min: 2.70% | Max: 2.70%
+Training   - Loss: 0.5915, LR: 7.38e-04
+Validation - Loss: 0.6277, Dice: 0.2358, IoU: 0.1336
+
+Epoch 142/400
+----------------------------------------------------------------------
+Epoch 142/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.58s/it, loss=0.5640, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.32% | Median: 2.32% | Min: 2.32% | Max: 2.32%
+Training   - Loss: 0.5640, LR: 7.35e-04
+Validation - Loss: 0.6287, Dice: 0.2159, IoU: 0.1210
+
+Epoch 143/400
+----------------------------------------------------------------------
+Epoch 143/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.45s/it, loss=0.5806, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.35% | Median: 2.35% | Min: 2.35% | Max: 2.35%
+Training   - Loss: 0.5806, LR: 7.31e-04
+Validation - Loss: 0.6303, Dice: 0.1829, IoU: 0.1007
+
+Epoch 144/400
+----------------------------------------------------------------------
+Epoch 144/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.50s/it, loss=0.5622, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.85% | Median: 2.85% | Min: 2.85% | Max: 2.85%
+Training   - Loss: 0.5622, LR: 7.28e-04
+Validation - Loss: 0.6357, Dice: 0.1188, IoU: 0.0631
+
+Epoch 145/400
+----------------------------------------------------------------------
+Epoch 145/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.60s/it, loss=0.5319, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.80% | Median: 3.80% | Min: 3.80% | Max: 3.80%
+Training   - Loss: 0.5319, LR: 7.24e-04
+Validation - Loss: 0.6385, Dice: 0.0920, IoU: 0.0482
+
+Epoch 146/400
+----------------------------------------------------------------------
+Epoch 146/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.53s/it, loss=0.5673, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.76% | Median: 3.76% | Min: 3.76% | Max: 3.76%
+Training   - Loss: 0.5673, LR: 7.21e-04
+Validation - Loss: 0.6405, Dice: 0.0660, IoU: 0.0341
+
+Epoch 147/400
+----------------------------------------------------------------------
+Epoch 147/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.63s/it, loss=0.6294, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.51% | Median: 2.51% | Min: 2.51% | Max: 2.51%
+Training   - Loss: 0.6294, LR: 7.17e-04
+Validation - Loss: 0.6423, Dice: 0.0537, IoU: 0.0276
+
+Epoch 148/400
+----------------------------------------------------------------------
+Epoch 148/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.62s/it, loss=0.6348, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 1.96% | Median: 1.96% | Min: 1.96% | Max: 1.96%
+Training   - Loss: 0.6348, LR: 7.14e-04
+Validation - Loss: 0.6411, Dice: 0.0544, IoU: 0.0280
+
+Epoch 149/400
+----------------------------------------------------------------------
+Epoch 149/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.45s/it, loss=0.5865, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.09% | Median: 3.09% | Min: 3.09% | Max: 3.09%
+Training   - Loss: 0.5865, LR: 7.10e-04
+Validation - Loss: 0.6395, Dice: 0.0599, IoU: 0.0309
+
+Epoch 150/400
+----------------------------------------------------------------------
+Epoch 150/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.64s/it, loss=0.5591, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.88% | Median: 2.88% | Min: 2.88% | Max: 2.88%
+Training   - Loss: 0.5591, LR: 7.06e-04
+Validation - Loss: 0.6393, Dice: 0.0616, IoU: 0.0318
+
+Epoch 151/400
+----------------------------------------------------------------------
+Epoch 151/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.54s/it, loss=0.5978, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.17% | Median: 3.17% | Min: 3.17% | Max: 3.17%
+Training   - Loss: 0.5978, LR: 7.03e-04
+Validation - Loss: 0.6401, Dice: 0.0613, IoU: 0.0316
+
+Epoch 152/400
+----------------------------------------------------------------------
+Epoch 152/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.53s/it, loss=0.5305, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.80% | Median: 3.80% | Min: 3.80% | Max: 3.80%
+Training   - Loss: 0.5305, LR: 6.99e-04
+Validation - Loss: 0.6437, Dice: 0.0493, IoU: 0.0252
+
+Epoch 153/400
+----------------------------------------------------------------------
+Epoch 153/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.57s/it, loss=0.5910, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.43% | Median: 2.43% | Min: 2.43% | Max: 2.43%
+Training   - Loss: 0.5910, LR: 6.95e-04
+Validation - Loss: 0.6467, Dice: 0.0365, IoU: 0.0186
+
+Epoch 154/400
+----------------------------------------------------------------------
+Epoch 154/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.55s/it, loss=0.5978, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.10% | Median: 2.10% | Min: 2.10% | Max: 2.10%
+Training   - Loss: 0.5978, LR: 6.92e-04
+Validation - Loss: 0.6448, Dice: 0.0360, IoU: 0.0183
+
+Epoch 155/400
+----------------------------------------------------------------------
+Epoch 155/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.57s/it, loss=0.6126, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.35% | Median: 2.35% | Min: 2.35% | Max: 2.35%
+Training   - Loss: 0.6126, LR: 6.88e-04
+Validation - Loss: 0.6414, Dice: 0.0453, IoU: 0.0232
+
+Epoch 156/400
+----------------------------------------------------------------------
+Epoch 156/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.48s/it, loss=0.5244, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.24% | Median: 3.24% | Min: 3.24% | Max: 3.24%
+Training   - Loss: 0.5244, LR: 6.84e-04
+Validation - Loss: 0.6388, Dice: 0.0530, IoU: 0.0272
+
+Epoch 157/400
+----------------------------------------------------------------------
+Epoch 157/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.58s/it, loss=0.6379, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.30% | Median: 2.30% | Min: 2.30% | Max: 2.30%
+Training   - Loss: 0.6379, LR: 6.81e-04
+Validation - Loss: 0.6372, Dice: 0.0682, IoU: 0.0353
+
+Epoch 158/400
+----------------------------------------------------------------------
+Epoch 158/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.74s/it, loss=0.6456, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.41% | Median: 2.41% | Min: 2.41% | Max: 2.41%
+Training   - Loss: 0.6456, LR: 6.77e-04
+Validation - Loss: 0.6354, Dice: 0.1095, IoU: 0.0579
+
+Epoch 159/400
+----------------------------------------------------------------------
+Epoch 159/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.67s/it, loss=0.6374, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 1.58% | Median: 1.58% | Min: 1.58% | Max: 1.58%
+Training   - Loss: 0.6374, LR: 6.73e-04
+Validation - Loss: 0.6345, Dice: 0.1459, IoU: 0.0787
+
+Epoch 160/400
+----------------------------------------------------------------------
+Epoch 160/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.57s/it, loss=0.5728, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.69% | Median: 2.69% | Min: 2.69% | Max: 2.69%
+Training   - Loss: 0.5728, LR: 6.70e-04
+Validation - Loss: 0.6344, Dice: 0.1688, IoU: 0.0922
+
+Epoch 161/400
+----------------------------------------------------------------------
+Epoch 161/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.66s/it, loss=0.5950, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.58% | Median: 2.58% | Min: 2.58% | Max: 2.58%
+Training   - Loss: 0.5950, LR: 6.66e-04
+Validation - Loss: 0.6343, Dice: 0.1753, IoU: 0.0961
+
+Epoch 162/400
+----------------------------------------------------------------------
+Epoch 162/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.59s/it, loss=0.6169, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.05% | Median: 2.05% | Min: 2.05% | Max: 2.05%
+Training   - Loss: 0.6169, LR: 6.62e-04
+Validation - Loss: 0.6347, Dice: 0.1615, IoU: 0.0878
+
+Epoch 163/400
+----------------------------------------------------------------------
+Epoch 163/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.51s/it, loss=0.5842, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.90% | Median: 3.90% | Min: 3.90% | Max: 3.90%
+Training   - Loss: 0.5842, LR: 6.58e-04
+Validation - Loss: 0.6360, Dice: 0.1232, IoU: 0.0657
+
+Epoch 164/400
+----------------------------------------------------------------------
+Epoch 164/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.65s/it, loss=0.6270, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.57% | Median: 2.57% | Min: 2.57% | Max: 2.57%
+Training   - Loss: 0.6270, LR: 6.55e-04
+Validation - Loss: 0.6378, Dice: 0.0936, IoU: 0.0491
+
+Epoch 165/400
+----------------------------------------------------------------------
+Epoch 165/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.58s/it, loss=0.6048, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.39% | Median: 3.39% | Min: 3.39% | Max: 3.39%
+Training   - Loss: 0.6048, LR: 6.51e-04
+Validation - Loss: 0.6469, Dice: 0.0452, IoU: 0.0231
+
+Epoch 166/400
+----------------------------------------------------------------------
+Epoch 166/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.49s/it, loss=0.5880, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 1.97% | Median: 1.97% | Min: 1.97% | Max: 1.97%
+Training   - Loss: 0.5880, LR: 6.47e-04
+Validation - Loss: 0.6596, Dice: 0.0247, IoU: 0.0125
+
+Epoch 167/400
+----------------------------------------------------------------------
+Epoch 167/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.60s/it, loss=0.6318, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 1.41% | Median: 1.41% | Min: 1.41% | Max: 1.41%
+Training   - Loss: 0.6318, LR: 6.43e-04
+Validation - Loss: 0.6618, Dice: 0.0223, IoU: 0.0113
+
+Epoch 168/400
+----------------------------------------------------------------------
+Epoch 168/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.56s/it, loss=0.5703, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.38% | Median: 2.38% | Min: 2.38% | Max: 2.38%
+Training   - Loss: 0.5703, LR: 6.39e-04
+Validation - Loss: 0.6557, Dice: 0.0269, IoU: 0.0136
+
+Epoch 169/400
+----------------------------------------------------------------------
+Epoch 169/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.57s/it, loss=0.5449, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.81% | Median: 2.81% | Min: 2.81% | Max: 2.81%
+Training   - Loss: 0.5449, LR: 6.36e-04
+Validation - Loss: 0.6510, Dice: 0.0324, IoU: 0.0165
+
+Epoch 170/400
+----------------------------------------------------------------------
+Epoch 170/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.58s/it, loss=0.5788, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.66% | Median: 2.66% | Min: 2.66% | Max: 2.66%
+Training   - Loss: 0.5788, LR: 6.32e-04
+Validation - Loss: 0.6450, Dice: 0.0418, IoU: 0.0214
+
+Epoch 171/400
+----------------------------------------------------------------------
+Epoch 171/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.70s/it, loss=0.5784, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.15% | Median: 3.15% | Min: 3.15% | Max: 3.15%
+Training   - Loss: 0.5784, LR: 6.28e-04
+Validation - Loss: 0.6367, Dice: 0.0612, IoU: 0.0316
+
+Epoch 172/400
+----------------------------------------------------------------------
+Epoch 172/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.53s/it, loss=0.5819, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.73% | Median: 2.73% | Min: 2.73% | Max: 2.73%
+Training   - Loss: 0.5819, LR: 6.24e-04
+Validation - Loss: 0.6292, Dice: 0.0870, IoU: 0.0455
+
+Epoch 173/400
+----------------------------------------------------------------------
+Epoch 173/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.47s/it, loss=0.5110, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.96% | Median: 3.96% | Min: 3.96% | Max: 3.96%
+Training   - Loss: 0.5110, LR: 6.20e-04
+Validation - Loss: 0.6262, Dice: 0.0969, IoU: 0.0509
+
+Epoch 174/400
+----------------------------------------------------------------------
+Epoch 174/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.53s/it, loss=0.6081, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 1.55% | Median: 1.55% | Min: 1.55% | Max: 1.55%
+Training   - Loss: 0.6081, LR: 6.16e-04
+Validation - Loss: 0.6254, Dice: 0.0965, IoU: 0.0507
+
+Epoch 175/400
+----------------------------------------------------------------------
+Epoch 175/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.51s/it, loss=0.4891, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.87% | Median: 3.87% | Min: 3.87% | Max: 3.87%
+Training   - Loss: 0.4891, LR: 6.12e-04
+Validation - Loss: 0.6274, Dice: 0.0946, IoU: 0.0497
+
+Epoch 176/400
+----------------------------------------------------------------------
+Epoch 176/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.56s/it, loss=0.5789, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.07% | Median: 2.07% | Min: 2.07% | Max: 2.07%
+Training   - Loss: 0.5789, LR: 6.09e-04
+Validation - Loss: 0.6315, Dice: 0.0795, IoU: 0.0414
+
+Epoch 177/400
+----------------------------------------------------------------------
+Epoch 177/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.67s/it, loss=0.5596, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.90% | Median: 2.90% | Min: 2.90% | Max: 2.90%
+Training   - Loss: 0.5596, LR: 6.05e-04
+Validation - Loss: 0.6364, Dice: 0.0602, IoU: 0.0310
+
+Epoch 178/400
+----------------------------------------------------------------------
+Epoch 178/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.47s/it, loss=0.5128, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.88% | Median: 3.88% | Min: 3.88% | Max: 3.88%
+Training   - Loss: 0.5128, LR: 6.01e-04
+Validation - Loss: 0.6432, Dice: 0.0371, IoU: 0.0189
+
+Epoch 179/400
+----------------------------------------------------------------------
+Epoch 179/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.51s/it, loss=0.5684, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.51% | Median: 2.51% | Min: 2.51% | Max: 2.51%
+Training   - Loss: 0.5684, LR: 5.97e-04
+Validation - Loss: 0.6487, Dice: 0.0226, IoU: 0.0114
+
+Epoch 180/400
+----------------------------------------------------------------------
+Epoch 180/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.52s/it, loss=0.5493, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.00% | Median: 3.00% | Min: 3.00% | Max: 3.00%
+Training   - Loss: 0.5493, LR: 5.93e-04
+Validation - Loss: 0.6529, Dice: 0.0156, IoU: 0.0079
+
+Epoch 181/400
+----------------------------------------------------------------------
+Epoch 181/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.59s/it, loss=0.5573, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.52% | Median: 3.52% | Min: 3.52% | Max: 3.52%
+Training   - Loss: 0.5573, LR: 5.89e-04
+Validation - Loss: 0.6515, Dice: 0.0201, IoU: 0.0102
+
+Epoch 182/400
+----------------------------------------------------------------------
+Epoch 182/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.62s/it, loss=0.6481, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 4.13% | Median: 4.13% | Min: 4.13% | Max: 4.13%
+Training   - Loss: 0.6481, LR: 5.85e-04
+Validation - Loss: 0.6513, Dice: 0.0223, IoU: 0.0113
+
+Epoch 183/400
+----------------------------------------------------------------------
+Epoch 183/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.48s/it, loss=0.5379, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.55% | Median: 2.55% | Min: 2.55% | Max: 2.55%
+Training   - Loss: 0.5379, LR: 5.81e-04
+Validation - Loss: 0.6541, Dice: 0.0230, IoU: 0.0116
+
+Epoch 184/400
+----------------------------------------------------------------------
+Epoch 184/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.52s/it, loss=0.5069, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.62% | Median: 3.62% | Min: 3.62% | Max: 3.62%
+Training   - Loss: 0.5069, LR: 5.77e-04
+Validation - Loss: 0.6585, Dice: 0.0250, IoU: 0.0127
+
+Epoch 185/400
+----------------------------------------------------------------------
+Epoch 185/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.68s/it, loss=0.5396, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.62% | Median: 3.62% | Min: 3.62% | Max: 3.62%
+Training   - Loss: 0.5396, LR: 5.73e-04
+Validation - Loss: 0.6607, Dice: 0.0250, IoU: 0.0127
+
+Epoch 186/400
+----------------------------------------------------------------------
+Epoch 186/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.57s/it, loss=0.5840, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.22% | Median: 2.22% | Min: 2.22% | Max: 2.22%
+Training   - Loss: 0.5840, LR: 5.69e-04
+Validation - Loss: 0.6598, Dice: 0.0272, IoU: 0.0138
+
+Epoch 187/400
+----------------------------------------------------------------------
+Epoch 187/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.65s/it, loss=0.5796, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.71% | Median: 2.71% | Min: 2.71% | Max: 2.71%
+Training   - Loss: 0.5796, LR: 5.65e-04
+Validation - Loss: 0.6559, Dice: 0.0314, IoU: 0.0160
+
+Epoch 188/400
+----------------------------------------------------------------------
+Epoch 188/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.47s/it, loss=0.5293, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.97% | Median: 2.97% | Min: 2.97% | Max: 2.97%
+Training   - Loss: 0.5293, LR: 5.62e-04
+Validation - Loss: 0.6506, Dice: 0.0369, IoU: 0.0188
+
+Epoch 189/400
+----------------------------------------------------------------------
+Epoch 189/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.46s/it, loss=0.5862, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.09% | Median: 2.09% | Min: 2.09% | Max: 2.09%
+Training   - Loss: 0.5862, LR: 5.58e-04
+Validation - Loss: 0.6480, Dice: 0.0387, IoU: 0.0197
+
+Epoch 190/400
+----------------------------------------------------------------------
+Epoch 190/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.51s/it, loss=0.5952, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.08% | Median: 2.08% | Min: 2.08% | Max: 2.08%
+Training   - Loss: 0.5952, LR: 5.54e-04
+Validation - Loss: 0.6452, Dice: 0.0435, IoU: 0.0222
+
+Epoch 191/400
+----------------------------------------------------------------------
+Epoch 191/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.53s/it, loss=0.5443, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.07% | Median: 3.07% | Min: 3.07% | Max: 3.07%
+Training   - Loss: 0.5443, LR: 5.50e-04
+Validation - Loss: 0.6422, Dice: 0.0501, IoU: 0.0257
+
+Epoch 192/400
+----------------------------------------------------------------------
+Epoch 192/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.66s/it, loss=0.5220, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 4.05% | Median: 4.05% | Min: 4.05% | Max: 4.05%
+Training   - Loss: 0.5220, LR: 5.46e-04
+Validation - Loss: 0.6379, Dice: 0.0657, IoU: 0.0340
+
+Epoch 193/400
+----------------------------------------------------------------------
+Epoch 193/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.58s/it, loss=0.4806, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.46% | Median: 3.46% | Min: 3.46% | Max: 3.46%
+Training   - Loss: 0.4806, LR: 5.42e-04
+Validation - Loss: 0.6350, Dice: 0.0798, IoU: 0.0415
+
+Epoch 194/400
+----------------------------------------------------------------------
+Epoch 194/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.53s/it, loss=0.5080, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.01% | Median: 3.01% | Min: 3.01% | Max: 3.01%
+Training   - Loss: 0.5080, LR: 5.38e-04
+Validation - Loss: 0.6282, Dice: 0.1298, IoU: 0.0694
+
+Epoch 195/400
+----------------------------------------------------------------------
+Epoch 195/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.76s/it, loss=0.5757, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.91% | Median: 2.91% | Min: 2.91% | Max: 2.91%
+Training   - Loss: 0.5757, LR: 5.34e-04
+Validation - Loss: 0.6226, Dice: 0.1716, IoU: 0.0939
+
+Epoch 196/400
+----------------------------------------------------------------------
+Epoch 196/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.57s/it, loss=0.5188, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.05% | Median: 3.05% | Min: 3.05% | Max: 3.05%
+Training   - Loss: 0.5188, LR: 5.30e-04
+Validation - Loss: 0.6135, Dice: 0.2205, IoU: 0.1239
+
+Epoch 197/400
+----------------------------------------------------------------------
+Epoch 197/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.60s/it, loss=0.6080, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 1.26% | Median: 1.26% | Min: 1.26% | Max: 1.26%
+Training   - Loss: 0.6080, LR: 5.26e-04
+Validation - Loss: 0.6105, Dice: 0.2200, IoU: 0.1236
+
+Epoch 198/400
+----------------------------------------------------------------------
+Epoch 198/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.70s/it, loss=0.5558, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.40% | Median: 3.40% | Min: 3.40% | Max: 3.40%
+Training   - Loss: 0.5558, LR: 5.22e-04
+Validation - Loss: 0.6092, Dice: 0.2285, IoU: 0.1290
+
+Epoch 199/400
+----------------------------------------------------------------------
+Epoch 199/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.56s/it, loss=0.4734, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.63% | Median: 3.63% | Min: 3.63% | Max: 3.63%
+Training   - Loss: 0.4734, LR: 5.18e-04
+Validation - Loss: 0.6095, Dice: 0.2397, IoU: 0.1362
+
+Epoch 200/400
+----------------------------------------------------------------------
+Epoch 200/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.53s/it, loss=0.6020, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 1.37% | Median: 1.37% | Min: 1.37% | Max: 1.37%
+Training   - Loss: 0.6020, LR: 5.14e-04
+Validation - Loss: 0.6118, Dice: 0.2307, IoU: 0.1304
+
+Epoch 201/400
+----------------------------------------------------------------------
+Epoch 201/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.57s/it, loss=0.5499, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.36% | Median: 2.36% | Min: 2.36% | Max: 2.36%
+Training   - Loss: 0.5499, LR: 5.10e-04
+Validation - Loss: 0.6146, Dice: 0.2123, IoU: 0.1188
+
+Epoch 202/400
+----------------------------------------------------------------------
+Epoch 202/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.54s/it, loss=0.4675, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.07% | Median: 3.07% | Min: 3.07% | Max: 3.07%
+Training   - Loss: 0.4675, LR: 5.06e-04
+Validation - Loss: 0.6190, Dice: 0.1746, IoU: 0.0956
+
+Epoch 203/400
+----------------------------------------------------------------------
+Epoch 203/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.54s/it, loss=0.4729, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.45% | Median: 3.45% | Min: 3.45% | Max: 3.45%
+Training   - Loss: 0.4729, LR: 5.02e-04
+Validation - Loss: 0.6215, Dice: 0.1434, IoU: 0.0772
+
+Epoch 204/400
+----------------------------------------------------------------------
+Epoch 204/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.57s/it, loss=0.5250, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.81% | Median: 2.81% | Min: 2.81% | Max: 2.81%
+Training   - Loss: 0.5250, LR: 4.98e-04
+Validation - Loss: 0.6262, Dice: 0.0997, IoU: 0.0525
+
+Epoch 205/400
+----------------------------------------------------------------------
+Epoch 205/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.71s/it, loss=0.5554, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.62% | Median: 2.62% | Min: 2.62% | Max: 2.62%
+Training   - Loss: 0.5554, LR: 4.94e-04
+Validation - Loss: 0.6324, Dice: 0.0668, IoU: 0.0346
+
+Epoch 206/400
+----------------------------------------------------------------------
+Epoch 206/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.70s/it, loss=0.5509, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.98% | Median: 2.98% | Min: 2.98% | Max: 2.98%
+Training   - Loss: 0.5509, LR: 4.90e-04
+Validation - Loss: 0.6407, Dice: 0.0432, IoU: 0.0221
+
+Epoch 207/400
+----------------------------------------------------------------------
+Epoch 207/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.53s/it, loss=0.5314, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.12% | Median: 2.12% | Min: 2.12% | Max: 2.12%
+Training   - Loss: 0.5314, LR: 4.86e-04
+Validation - Loss: 0.6479, Dice: 0.0306, IoU: 0.0155
+
+Epoch 208/400
+----------------------------------------------------------------------
+Epoch 208/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.58s/it, loss=0.5644, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.63% | Median: 2.63% | Min: 2.63% | Max: 2.63%
+Training   - Loss: 0.5644, LR: 4.82e-04
+Validation - Loss: 0.6503, Dice: 0.0286, IoU: 0.0145
+
+Epoch 209/400
+----------------------------------------------------------------------
+Epoch 209/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.57s/it, loss=0.5271, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.19% | Median: 3.19% | Min: 3.19% | Max: 3.19%
+Training   - Loss: 0.5271, LR: 4.78e-04
+Validation - Loss: 0.6481, Dice: 0.0322, IoU: 0.0164
+
+Epoch 210/400
+----------------------------------------------------------------------
+Epoch 210/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.54s/it, loss=0.5077, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.75% | Median: 2.75% | Min: 2.75% | Max: 2.75%
+Training   - Loss: 0.5077, LR: 4.74e-04
+Validation - Loss: 0.6467, Dice: 0.0343, IoU: 0.0175
+
+Epoch 211/400
+----------------------------------------------------------------------
+Epoch 211/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.75s/it, loss=0.6431, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.13% | Median: 2.13% | Min: 2.13% | Max: 2.13%
+Training   - Loss: 0.6431, LR: 4.70e-04
+Validation - Loss: 0.6434, Dice: 0.0398, IoU: 0.0203
+
+Epoch 212/400
+----------------------------------------------------------------------
+Epoch 212/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.54s/it, loss=0.5226, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.33% | Median: 3.33% | Min: 3.33% | Max: 3.33%
+Training   - Loss: 0.5226, LR: 4.66e-04
+Validation - Loss: 0.6393, Dice: 0.0469, IoU: 0.0240
+
+Epoch 213/400
+----------------------------------------------------------------------
+Epoch 213/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.59s/it, loss=0.5596, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 1.87% | Median: 1.87% | Min: 1.87% | Max: 1.87%
+Training   - Loss: 0.5596, LR: 4.62e-04
+Validation - Loss: 0.6331, Dice: 0.0635, IoU: 0.0328
+
+Epoch 214/400
+----------------------------------------------------------------------
+Epoch 214/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.69s/it, loss=0.6005, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.03% | Median: 2.03% | Min: 2.03% | Max: 2.03%
+Training   - Loss: 0.6005, LR: 4.58e-04
+Validation - Loss: 0.6274, Dice: 0.0842, IoU: 0.0440
+
+Epoch 215/400
+----------------------------------------------------------------------
+Epoch 215/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.61s/it, loss=0.5233, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.08% | Median: 3.08% | Min: 3.08% | Max: 3.08%
+Training   - Loss: 0.5233, LR: 4.54e-04
+Validation - Loss: 0.6220, Dice: 0.1118, IoU: 0.0592
+
+Epoch 216/400
+----------------------------------------------------------------------
+Epoch 216/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.54s/it, loss=0.5718, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.42% | Median: 2.42% | Min: 2.42% | Max: 2.42%
+Training   - Loss: 0.5718, LR: 4.50e-04
+Validation - Loss: 0.6196, Dice: 0.1300, IoU: 0.0695
+
+Epoch 217/400
+----------------------------------------------------------------------
+Epoch 217/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.52s/it, loss=0.4989, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.54% | Median: 2.54% | Min: 2.54% | Max: 2.54%
+Training   - Loss: 0.4989, LR: 4.46e-04
+Validation - Loss: 0.6144, Dice: 0.1660, IoU: 0.0905
+
+Epoch 218/400
+----------------------------------------------------------------------
+Epoch 218/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.51s/it, loss=0.5738, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 1.76% | Median: 1.76% | Min: 1.76% | Max: 1.76%
+Training   - Loss: 0.5738, LR: 4.43e-04
+Validation - Loss: 0.6118, Dice: 0.1918, IoU: 0.1061
+
+Epoch 219/400
+----------------------------------------------------------------------
+Epoch 219/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.66s/it, loss=0.5487, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.78% | Median: 2.78% | Min: 2.78% | Max: 2.78%
+Training   - Loss: 0.5487, LR: 4.39e-04
+Validation - Loss: 0.6116, Dice: 0.1950, IoU: 0.1080
+
+Epoch 220/400
+----------------------------------------------------------------------
+Epoch 220/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.60s/it, loss=0.5080, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.22% | Median: 2.22% | Min: 2.22% | Max: 2.22%
+Training   - Loss: 0.5080, LR: 4.35e-04
+Validation - Loss: 0.6090, Dice: 0.2003, IoU: 0.1113
+
+Epoch 221/400
+----------------------------------------------------------------------
+Epoch 221/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.59s/it, loss=0.5182, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.79% | Median: 2.79% | Min: 2.79% | Max: 2.79%
+Training   - Loss: 0.5182, LR: 4.31e-04
+Validation - Loss: 0.6084, Dice: 0.2050, IoU: 0.1142
+
+Epoch 222/400
+----------------------------------------------------------------------
+Epoch 222/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.66s/it, loss=0.5902, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 1.69% | Median: 1.69% | Min: 1.69% | Max: 1.69%
+Training   - Loss: 0.5902, LR: 4.27e-04
+Validation - Loss: 0.6093, Dice: 0.1944, IoU: 0.1077
+
+Epoch 223/400
+----------------------------------------------------------------------
+Epoch 223/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.65s/it, loss=0.5545, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.45% | Median: 2.45% | Min: 2.45% | Max: 2.45%
+Training   - Loss: 0.5545, LR: 4.23e-04
+Validation - Loss: 0.6106, Dice: 0.1781, IoU: 0.0978
+
+Epoch 224/400
+----------------------------------------------------------------------
+Epoch 224/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.50s/it, loss=0.5236, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.04% | Median: 3.04% | Min: 3.04% | Max: 3.04%
+Training   - Loss: 0.5236, LR: 4.19e-04
+Validation - Loss: 0.6094, Dice: 0.1884, IoU: 0.1040
+
+Epoch 225/400
+----------------------------------------------------------------------
+Epoch 225/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.51s/it, loss=0.6318, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 0.78% | Median: 0.78% | Min: 0.78% | Max: 0.78%
+Training   - Loss: 0.6318, LR: 4.15e-04
+Validation - Loss: 0.6100, Dice: 0.1833, IoU: 0.1009
+
+Epoch 226/400
+----------------------------------------------------------------------
+Epoch 226/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.59s/it, loss=0.5192, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.74% | Median: 2.74% | Min: 2.74% | Max: 2.74%
+Training   - Loss: 0.5192, LR: 4.11e-04
+Validation - Loss: 0.6093, Dice: 0.1928, IoU: 0.1067
+
+Epoch 227/400
+----------------------------------------------------------------------
+Epoch 227/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.60s/it, loss=0.6208, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 1.28% | Median: 1.28% | Min: 1.28% | Max: 1.28%
+Training   - Loss: 0.6208, LR: 4.07e-04
+Validation - Loss: 0.6096, Dice: 0.1957, IoU: 0.1085
+
+Epoch 228/400
+----------------------------------------------------------------------
+Epoch 228/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.49s/it, loss=0.5240, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 1.85% | Median: 1.85% | Min: 1.85% | Max: 1.85%
+Training   - Loss: 0.5240, LR: 4.03e-04
+Validation - Loss: 0.6090, Dice: 0.2083, IoU: 0.1163
+
+Epoch 229/400
+----------------------------------------------------------------------
+Epoch 229/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.64s/it, loss=0.4929, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.44% | Median: 2.44% | Min: 2.44% | Max: 2.44%
+Training   - Loss: 0.4929, LR: 3.99e-04
+Validation - Loss: 0.6080, Dice: 0.2225, IoU: 0.1252
+
+Epoch 230/400
+----------------------------------------------------------------------
+Epoch 230/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.59s/it, loss=0.5431, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.48% | Median: 3.48% | Min: 3.48% | Max: 3.48%
+Training   - Loss: 0.5431, LR: 3.95e-04
+Validation - Loss: 0.6080, Dice: 0.2343, IoU: 0.1327
+
+Epoch 231/400
+----------------------------------------------------------------------
+Epoch 231/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.47s/it, loss=0.4705, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.61% | Median: 2.61% | Min: 2.61% | Max: 2.61%
+Training   - Loss: 0.4705, LR: 3.92e-04
+Validation - Loss: 0.6081, Dice: 0.2464, IoU: 0.1405
+
+Epoch 232/400
+----------------------------------------------------------------------
+Epoch 232/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.62s/it, loss=0.4631, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.98% | Median: 2.98% | Min: 2.98% | Max: 2.98%
+Training   - Loss: 0.4631, LR: 3.88e-04
+Validation - Loss: 0.6103, Dice: 0.2279, IoU: 0.1286
+
+Epoch 233/400
+----------------------------------------------------------------------
+Epoch 233/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.56s/it, loss=0.4287, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.83% | Median: 3.83% | Min: 3.83% | Max: 3.83%
+Training   - Loss: 0.4287, LR: 3.84e-04
+Validation - Loss: 0.6120, Dice: 0.2169, IoU: 0.1216
+
+Epoch 234/400
+----------------------------------------------------------------------
+Epoch 234/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.65s/it, loss=0.4955, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.72% | Median: 2.72% | Min: 2.72% | Max: 2.72%
+Training   - Loss: 0.4955, LR: 3.80e-04
+Validation - Loss: 0.6172, Dice: 0.1629, IoU: 0.0887
+
+Epoch 235/400
+----------------------------------------------------------------------
+Epoch 235/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.73s/it, loss=0.5763, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 1.70% | Median: 1.70% | Min: 1.70% | Max: 1.70%
+Training   - Loss: 0.5763, LR: 3.76e-04
+Validation - Loss: 0.6226, Dice: 0.1182, IoU: 0.0628
+
+Epoch 236/400
+----------------------------------------------------------------------
+Epoch 236/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.64s/it, loss=0.5061, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.82% | Median: 3.82% | Min: 3.82% | Max: 3.82%
+Training   - Loss: 0.5061, LR: 3.72e-04
+Validation - Loss: 0.6286, Dice: 0.0878, IoU: 0.0459
+
+Epoch 237/400
+----------------------------------------------------------------------
+Epoch 237/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.48s/it, loss=0.4443, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 3.12% | Median: 3.12% | Min: 3.12% | Max: 3.12%
+Training   - Loss: 0.4443, LR: 3.68e-04
+Validation - Loss: 0.6331, Dice: 0.0733, IoU: 0.0381
+
+Epoch 238/400
+----------------------------------------------------------------------
+Epoch 238/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.54s/it, loss=0.5004, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.85% | Median: 2.85% | Min: 2.85% | Max: 2.85%
+Training   - Loss: 0.5004, LR: 3.65e-04
+Validation - Loss: 0.6341, Dice: 0.0696, IoU: 0.0361
+
+Epoch 239/400
+----------------------------------------------------------------------
+Epoch 239/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.68s/it, loss=0.5350, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.66% | Median: 2.66% | Min: 2.66% | Max: 2.66%
+Training   - Loss: 0.5350, LR: 3.61e-04
+Validation - Loss: 0.6329, Dice: 0.0721, IoU: 0.0374
+
+Epoch 240/400
+----------------------------------------------------------------------
+Epoch 240/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.54s/it, loss=0.4716, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.88% | Median: 2.88% | Min: 2.88% | Max: 2.88%
+Training   - Loss: 0.4716, LR: 3.57e-04
+Validation - Loss: 0.6338, Dice: 0.0693, IoU: 0.0359
+
+Epoch 241/400
+----------------------------------------------------------------------
+Epoch 241/400: 100%|██████████████████████████████████████████████| 1/1 [00:01<00:00,  1.68s/it, loss=0.5039, patches=6]
+
+📊 Patch FG Ratio Stats:
+   Mean: 2.93% | Median: 2.93% | Min: 2.93% | Max: 2.93%
+Training   - Loss: 0.5039, LR: 3.53e-04
+Validation - Loss: 0.6327, Dice: 0.0718, IoU: 0.0372

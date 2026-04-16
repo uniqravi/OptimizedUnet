@@ -1,0 +1,24 @@
+# numpy==2.0.2
+SimpleITK==2.5.2
+itk==5.4.4.post1
+# torch==2.8.0
+# torchvision==0.23.0
+
+# Medical imaging deep learning
+monai==1.5.1
+nibabel==5.3.2  # Required for MONAI's Orientationd transform
+
+# Experiment tracking and logging
+tensorboard==2.19.0
+
+# Utilities
+tqdm==4.67.1
+pyyaml==6.0.3
+
+# Optional but recommended
+scipy==1.16.2
+pandas==2.2.0
+matplotlib==3.10.0
+
+# observablity
+wandb

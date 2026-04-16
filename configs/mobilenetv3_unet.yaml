@@ -1,0 +1,147 @@
+# ============================================================================
+# Configuration: MobileNetV3-UNet for 3D Medical Image Segmentation
+# ============================================================================
+# Features:
+# 1. MobileNetV3-style inverted residuals with SE blocks
+# 2. h-swish activations (efficient approximation of swish)
+# 3. Linear bottleneck (no activation after projection)
+# 4. AdamW optimizer with cosine annealing
+# 5. Lightweight architecture (725K - 3.8M parameters)
+#
+# MobileNetV3-UNet Benefits:
+# - Efficient: 5-10× fewer parameters than standard U-Net
+# - Fast: h-swish and depthwise separable convolutions
+# - Accurate: SE attention and inverted residuals
+# - Mobile-friendly: Designed for deployment on edge devices
+# ============================================================================
+
+# Model Selection
+# Options: mobilenetv3_unet_small (725K params), mobilenetv3_unet_large (3.8M params), mobilenetv3_unet_xlarge (custom)
+model_type: mobilenetv3_unet_large
+in_channels: 1
+num_classes: 2
+
+# MobileNetV3-UNet Architecture
+# Note: Predefined variants (small, large, xlarge) ignore these custom parameters
+# These are only used if you create a custom MobileNetV3UNet instance in code
+# Small: encoder_channels=[16, 24, 32, 48, 64, 80], decoder_channels=[64, 48, 32, 24, 16]
+# Large: encoder_channels=[16, 24, 40, 80, 112, 160], decoder_channels=[112, 80, 40, 24, 16]
+
+# Training
+num_epochs: 300
+batch_size: 2
+num_samples: 6
+gradient_accumulation_steps: 1
+max_grad_norm: 5.0
+
+# Optimizer: AdamW (recommended for MobileNetV3)
+optimizer: adamw
+learning_rate: 0.003             # Peak LR after warmup (can try 0.001-0.005)
+weight_decay: 0.001              # Conservative start (can increase to 0.01)
+betas: [0.9, 0.999]              # AdamW betas (beta1, beta2)
+
+# Learning Rate Scheduler: Cosine Annealing
+lr_scheduler: cosine
+warmup_epochs: 10                # Warmup: 0 → 0.003 over 10 epochs
+min_lr: 0.0001                   # Min LR at epoch 300 (doesn't go to zero)
+
+# Loss Function
+loss_type: hybrid
+loss_dice_weight: 0.7
+loss_ce_weight: 0.3
+loss_dice_smooth: 1e-3
+class_weights: [0.1, 0.9]        # [background, foreground]
+loss_ignore_background: true
+label_smoothing: 0.05
+
+# Data
+patch_size: [64, 128, 192]
+val_patch_size: [64, 128, 192]
+train_val_split: 0.8
+use_augmentation: true
+num_workers: 4
+pin_memory: true
+prefetch_factor: 2
+
+# Patch Sampling (optimal ratio from experiments)
+# NOTE: Update in src/preprocessing/pipeline_transformation.py
+# pos=4, neg=2 (66.67% positive-centered patches)
+
+# Validation
+use_sliding_window_val: true
+sw_batch_size: 4
+sw_overlap: 0.5
+
+# Logging
+log_dir: ./experiments
+experiment_name: mobilenetv3_unet_large
+log_interval: 10
+val_interval: 1
+save_interval: 10
+save_best_only: true
+resume_from:
+epoch_fresh_start: false  # Set to true to reset epoch to 0 when resuming (transfer learning)
+
+# Hardware
+device: cuda
+use_amp: true
+seed: 42
+
+# ============================================
+# WandB Logging
+# ============================================
+use_wandb: false
+wandb_project: "pancreas-segmentation"
+wandb_entity:   # WandB entity (username/team), leave empty for default
+wandb_run_name:   # Custom run name (auto-generated if empty)
+wandb_tags: ["phase1", "organ-detection", "mobilenetv3"]
+wandb_notes: "Phase 1 organ detection - MobileNetV3-UNet"
+wandb_resume:   # "allow", "must", "never", or run_id
+wandb_log_images: true
+wandb_log_images_interval: 5  # Log images every N epochs
+wandb_max_images: 4  # Max volumes to log per epoch
+wandb_num_slices: 5  # Slices to sample from each volume
+
+# ============================================================================
+# Deep Supervision (DISABLED for MobileNetV3-UNet by default)
+# ============================================================================
+# MobileNetV3-UNet is already efficient, deep supervision adds overhead
+# Enable only if you need extra gradient flow
+use_deep_supervision: false
+
+# Pretrained checkpoint (optional, for transfer learning)
+pretrained_checkpoint: null
+
+# ============================================================================
+# Notes:
+# ============================================================================
+# - MobileNetV3-UNet is designed for efficiency with fewer parameters
+# - Small variant (725K params): Best for real-time inference, edge devices
+# - Large variant (3.8M params): Best balance of accuracy and efficiency
+# - XLarge variant (custom): Maximum accuracy for research
+#
+# - AdamW + Cosine Annealing works better than SGD + Poly for MobileNet
+# - Learning rate 0.003 is optimal for AdamW (vs 0.01 for SGD)
+# - Weight decay 0.001-0.01 provides good regularization
+#
+# - h-swish activation is hardware-friendly and faster than standard swish
+# - SE blocks provide channel attention with minimal overhead
+# - Linear bottleneck prevents information loss in narrow layers
+#
+# - For patch sampling, use pos=4, neg=2 (66.67% positive)
+#   This was empirically found to be optimal for pancreas segmentation
+# ============================================================================
+
+# ============================================================================
+# Expected Performance (Pancreas Segmentation)
+# ============================================================================
+# Variant   | Params  | Dice@50 | Dice@300 | Speed   | Memory
+# ----------|---------|---------|----------|---------|--------
+# Small     | 725K    | 0.45    | 0.70     | Fast    | Low
+# Large     | 3.8M    | 0.50    | 0.75     | Medium  | Medium
+# XLarge    | Custom  | 0.55    | 0.78     | Slow    | High
+#
+# Compared to SEUNetWithRes (5.4M params):
+# - MobileNetV3-Large: Similar accuracy, 30% fewer parameters, 20% faster
+# - MobileNetV3-Small: Slightly lower accuracy, 85% fewer parameters, 40% faster
+# ============================================================================

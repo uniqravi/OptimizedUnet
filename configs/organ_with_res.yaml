@@ -1,0 +1,152 @@
+# ============================================================================
+# Configuration: WithRes Models with Deep Supervision
+# ============================================================================
+# Features:
+# 1. WithRes models with configurable depth via residual blocks
+# 2. SGD optimizer with Nesterov momentum (nnU-Net style)
+# 3. Polynomial learning rate decay (nnU-Net style)
+# 4. Deep supervision with automatic decoder stage detection
+#
+# Deep Supervision:
+# - Automatically attaches auxiliary heads to decoder stages by matching output channels
+# - No need to specify stage names, just provide the decoder output channels
+# - Examples:
+#     decoder_channels: [128, 64] → 2 aux heads at stages with 128ch and 64ch outputs
+#     decoder_channels: [320, 256, 128] → 3 aux heads at stages with 320ch, 256ch, 128ch
+# ============================================================================
+
+# Model Selection
+model_type: se_with_res  # Options: se_with_res, gelan_with_res, channel_depth_with_res, nas_discovered_with_res, resnet
+in_channels: 1
+num_classes: 2
+encoder_channels: [32, 64, 128, 256, 320]  # 5-stage encoder
+norm_type: batch
+num_res_blocks: 2  # Depth per stage (1-3 residual blocks)
+skip_mode: fusion  # Skip connection mode: fusion (adaptive BiFPN+SpatialGate), concat, bifpn, spatial_gate, add
+
+# Anisotropic stem: compensates for Z/XY spacing difference inside the model.
+# stem_kernel_size: [1, 3, 3]  + stem_stride: [1, 2, 2]  → no depth mixing, 2x H/W downsample.
+# Set stem_kernel_size to null for isotropic experiment (uses Conv3d 3x3x3, stride 1x1x1).
+stem_kernel_size: [1, 3, 3]
+stem_stride: [1, 2, 2]
+
+# Target voxel spacing for Spacingd (X, Y, Z after RAS orientation → maps to H, W, D).
+# Task-2 native Z spacing is ~2mm. Change to null to disable spacing override from config.
+target_spacing: [1.0, 1.0, 2.0]
+
+# Training
+num_epochs: 200
+batch_size: 2
+num_samples: 6
+gradient_accumulation_steps: 1
+max_grad_norm: 5.0
+
+# Optimizer: SGD with Nesterov Momentum (nnU-Net style)
+optimizer: sgd
+learning_rate: 0.01  # SGD typically uses lower LR than Adam (0.01 vs 0.001)
+weight_decay: 3e-5   # Common weight decay for SGD
+sgd_momentum: 0.99   # Higher momentum (0.9-0.99) for SGD
+sgd_nesterov: true   # Enable Nesterov momentum for better convergence
+
+# Learning Rate Scheduler: Polynomial Decay (nnU-Net style)
+lr_scheduler: poly
+warmup_epochs: 5
+min_lr: 1e-6
+poly_power: 0.9  # Common values: 0.9 (nnU-Net), 2.0 (faster decay)
+
+# Loss Function
+loss_type: hybrid
+loss_dice_weight: 0.7
+loss_ce_weight: 0.3
+loss_dice_smooth: 1e-3
+class_weights: [0.1, 0.9]  # [background, foreground]
+loss_ignore_background: true
+label_smoothing: 0.05
+
+# Data
+val_patch_size: [64, 128, 192]
+train_val_split: 0.8
+use_augmentation: true
+num_workers: 4
+pin_memory: true
+prefetch_factor: 2
+
+# Validation
+use_sliding_window_val: true
+sw_batch_size: 4
+sw_overlap: 0.5
+
+# Logging
+log_dir: ./experiments
+experiment_name: organ_with_res_deep_supervision
+log_interval: 10
+val_interval: 1
+save_interval: 10
+save_best_only: true
+resume_from:
+epoch_fresh_start: false  # Set to true to reset epoch to 0 when resuming (transfer learning)
+
+# Hardware
+device: cuda
+use_amp: true
+seed: 42
+
+# ============================================
+# WandB Logging
+# ============================================
+use_wandb: false
+wandb_project: "pancreas-segmentation"
+wandb_entity:   # WandB entity (username/team), leave empty for default
+wandb_run_name:   # Custom run name (auto-generated if empty)
+wandb_tags: ["phase1", "organ-detection", "with-res", "sgd"]
+wandb_notes: "Phase 1 organ detection - WithRes model with SGD and poly LR"
+wandb_resume:   # "allow", "must", "never", or run_id
+wandb_log_images: true
+wandb_log_images_interval: 5  # Log images every N epochs
+wandb_max_images: 4  # Max volumes to log per epoch
+wandb_num_slices: 5  # Slices to sample from each volume
+
+# ============================================================================
+# Deep Supervision (ENABLED)
+# ============================================================================
+use_deep_supervision: true
+
+# Decoder channels to attach auxiliary heads
+# The system automatically finds decoder stages by matching their out_ch attribute
+# For encoder_channels=[32, 64, 128, 256, 320]:
+#   Decoder has stages with out_ch: 256, 128, 64, 32
+#   So you can attach aux heads to any combination of these
+
+# Option 1: Last 2 decoder stages (most common)
+decoder_channels: [128, 64, 32]
+
+# Option 2: Last 3 decoder stages (more supervision, slower training)
+# decoder_channels: [256, 128, 64]
+
+# Option 3: Just the deepest decoder stage
+# decoder_channels: [256]
+
+# Stage names (optional, for logging only - leave commented for auto-detection)
+# decoder_stage_names: null
+
+# Auxiliary loss weights (one per decoder_channels entry)
+# Stages closer to output typically get higher weight
+aux_loss_weights: [0.2, 0.3, 0.5]  # For 2 aux heads
+# aux_loss_weights: [0.2, 0.3, 0.5]  # For 3 aux heads
+# aux_loss_weights: [0.5]  # For 1 aux head
+
+# Pretrained checkpoint (optional, for transfer learning)
+pretrained_checkpoint: null
+
+# ============================================================================
+# Notes:
+# ============================================================================
+# - Deep supervision improves gradient flow by adding auxiliary segmentation
+#   heads at intermediate decoder stages
+# - The system automatically detects decoder stages by matching output channels
+# - No need to know stage names (fusion_1, fusion_2, etc.)
+# - Just specify the decoder output channels you want to supervise
+# - SGD + Poly + Deep Supervision is similar to nnU-Net configuration
+# - Nesterov momentum often gives 1-2% improvement over standard momentum
+# - WithRes models add depth via configurable residual blocks
+# ============================================================================

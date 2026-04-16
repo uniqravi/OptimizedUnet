@@ -1,0 +1,137 @@
+# Phase 2: Lesion Detection - Balanced Preset
+# Expert recommendation based on PANTHER dataset analysis (50 cases)
+# Target: Dice ≥ 0.60 for lesion detection inside pancreas ROI
+
+# ============================================
+# Model Selection
+# ============================================
+model_type: "nas_discovered"     # Should match Phase 1 organ model
+
+# ============================================
+# Model Architecture
+# ============================================
+in_channels: 1
+num_classes: 2                   # Background + lesion
+encoder_channels: [64, 128, 256, 512]
+norm_type: "batch"
+
+# ============================================
+# Training
+# ============================================
+num_epochs: 200
+batch_size: 2                    # Can try 3 if GPU memory allows
+num_samples: 6                   # More patches for rare lesions (was 4)
+gradient_accumulation_steps: 1
+max_grad_norm: 5.0
+
+# ============================================
+# Optimizer (AdamW)
+# ============================================
+optimizer: "adamw"
+learning_rate: 0.001
+weight_decay: 0.0001
+betas: [0.9, 0.999]
+
+# ============================================
+# Learning Rate Scheduler
+# ============================================
+lr_scheduler: "cosine"
+warmup_epochs: 5
+min_lr: 0.000001
+
+# ============================================
+# Loss (Hybrid Dice + CE)
+# ============================================
+loss_type: "hybrid"              # Dice + CE
+loss_dice_weight: 0.7            # 70% Dice
+loss_ce_weight: 0.3              # 30% CE
+loss_dice_smooth: 0.001
+class_weights: [0.1, 0.9]        # [Background, Lesion]
+loss_ignore_background: true     # Report Dice for lesion only
+label_smoothing: 0.1             # Higher smoothing for challenging lesion task
+
+# ============================================
+# Data
+# ============================================
+# Expert recommendation: Balanced preset (lesion-optimized)
+patch_size: [48, 112, 112]       # (D, H, W) - 30% smaller than Phase 1
+val_patch_size: [48, 112, 112]   # All dimensions divisible by 16
+train_val_split: 0.8
+use_augmentation: true
+
+# Data loading
+num_workers: 4
+pin_memory: true
+prefetch_factor: 2
+
+# ============================================
+# Validation
+# ============================================
+use_sliding_window_val: true
+sw_batch_size: 4
+sw_overlap: 0.5
+
+# ============================================
+# Logging and Checkpointing
+# ============================================
+log_dir: "./experiments"
+experiment_name: "phase2_lesion_balanced"
+log_interval: 10
+val_interval: 1
+save_interval: 10
+save_best_only: true
+resume_from:
+epoch_fresh_start: false  # Set to true to reset epoch to 0 when resuming (transfer learning)
+
+# ============================================
+# Hardware
+# ============================================
+device: "cuda"
+use_amp: true                    # Mixed precision training
+seed: 42
+
+# ============================================
+# WandB Logging
+# ============================================
+use_wandb: false
+wandb_project: "pancreas-segmentation"
+wandb_entity:   # WandB entity (username/team), leave empty for default
+wandb_run_name:   # Custom run name (auto-generated if empty)
+wandb_tags: ["phase2", "lesion-detection", "balanced"]
+wandb_notes: "Phase 2 lesion detection - balanced preset"
+wandb_resume:   # "allow", "must", "never", or run_id
+wandb_log_images: true
+wandb_log_images_interval: 5  # Log images every N epochs
+wandb_max_images: 4  # Max volumes to log per epoch
+wandb_num_slices: 5  # Slices to sample from each volume
+
+# ============================================
+# Lesion ROI Training (Phase 2 specific - CRITICAL!)
+# ============================================
+# ROI Configuration
+roi_margin: [4, 12, 12]          # (Z,H,W) voxels = (8,12,12) mm margin
+min_roi_size: [40, 96, 96]       # Minimum ROI before padding (covers 75% of organs)
+
+# Teacher Forcing Schedule - Gradual transition from GT to predicted organ ROIs
+teacher_forcing_mode: "step"     # "linear", "step", or "exponential"
+teacher_forcing_start_ratio: 1.0 # 100% GT ROIs at start
+teacher_forcing_mid_ratio: 0.5   # 50% GT ROIs at middle
+teacher_forcing_end_ratio: 0.2   # 20% GT ROIs at end
+
+# Positive Sampling - Critical for rare lesions (often <1% of volume)
+pos_sample_ratio: 6.0            # pos:neg = 6:1 (increased from 3:1)
+force_positive_sampling: true
+
+# Organ Model - Path to Phase 1 trained organ model (required!)
+organ_model_checkpoint: "./experiments/phase1_organ_balanced/checkpoints/best.pth"
+organ_confidence_threshold: 0.5
+
+# ============================================
+# Notes
+# ============================================
+# - Physical size: (96, 112, 112) mm at spacing (2.0, 1.0, 1.0) mm
+# - Memory usage: ~145 MB per batch (batch_size=2, num_samples=6)
+# - ROI margin: 8mm depth, 12mm height/width (includes perilesional context)
+# - Positive sampling: 6:1 ratio ensures model sees enough rare lesions
+# - Teacher forcing: Gradual transition helps model learn from both GT and predictions
+# - Training time: ~6-8 hours for 200 epochs on modern GPU

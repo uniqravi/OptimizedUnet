@@ -1,0 +1,132 @@
+# Phase 1: Organ Detection Training Configuration
+# Use with: python examples/train_phase1_organ.py --config configs/organ_config.yaml
+
+# ============================================
+# Model Selection
+# ============================================
+model_type: nas_discovered  # Options: se, gelan, channel_depth, nas_discovered
+
+# ============================================
+# Model Architecture
+# ============================================
+in_channels: 1
+num_classes: 2  # Background + organ
+encoder_channels: [64, 128, 256, 512]
+norm_type: batch  # batch or instance
+
+# ============================================
+# Training
+# ============================================
+num_epochs: 200
+batch_size: 2
+num_samples: 6  # Patches per volume
+gradient_accumulation_steps: 1
+max_grad_norm: 5.0
+
+# ============================================
+# Optimizer (AdamW)
+# ============================================
+optimizer: adamw
+learning_rate: 0.001
+weight_decay: 0.0001
+betas: [0.9, 0.999]
+
+# ============================================
+# Learning Rate Scheduler
+# ============================================
+lr_scheduler: cosine  # cosine, step, plateau, or none
+warmup_epochs: 5
+min_lr: 0.000001
+
+# ============================================
+# Loss (Hybrid: Dice + Cross-Entropy)
+# ============================================
+loss_type: hybrid  # dice, ce, or hybrid
+loss_dice_weight: 0.7
+loss_ce_weight: 0.3
+loss_dice_smooth: 0.001
+class_weights: [0.1, 0.9]  # Background, organ
+loss_ignore_background: true
+label_smoothing: 0.05  # Label smoothing for CE loss (stabilizes training)
+
+# ============================================
+# Data
+# ============================================
+patch_size: [64, 96, 96]  # [Depth, Height, Width]
+val_patch_size: [64, 96, 96]
+train_val_split: 0.8
+use_augmentation: true
+
+# Data Loading
+num_workers: 4
+pin_memory: true
+prefetch_factor: 2
+
+# ============================================
+# Validation
+# ============================================
+use_sliding_window_val: true
+sw_batch_size: 4
+sw_overlap: 0.5
+
+# ============================================
+# Logging and Checkpointing
+# ============================================
+log_dir: ./experiments
+experiment_name: phase1_organ_detection
+log_interval: 10
+val_interval: 1
+save_interval: 10
+save_best_only: true
+resume_from:
+epoch_fresh_start: false  # Set to true to reset epoch to 0 when resuming (transfer learning)
+
+# ============================================
+# Hardware
+# ============================================
+device: cuda
+use_amp: true  # Automatic Mixed Precision
+seed: 42
+
+# ============================================
+# WandB Logging
+# ============================================
+use_wandb: false
+wandb_project: "pancreas-segmentation"
+wandb_entity:   # WandB entity (username/team), leave empty for default
+wandb_run_name:   # Custom run name (auto-generated if empty)
+wandb_tags: ["phase1", "organ-detection"]
+wandb_notes: "Phase 1 organ detection training"
+wandb_resume:   # "allow", "must", "never", or run_id
+wandb_log_images: true
+wandb_log_images_interval: 5  # Log images every N epochs
+wandb_max_images: 4  # Max volumes to log per epoch
+wandb_num_slices: 5  # Slices to sample from each volume
+
+# ============================================
+# Local Visualization (saves PNG files locally, works without WandB)
+# ============================================
+save_local_visualizations: false
+local_viz_interval: 5  # Save visualizations every N epochs
+local_viz_max_samples: 4  # Max volumes to visualize
+local_viz_num_slices: 5  # Slices per volume
+
+# ============================================
+# Lesion ROI Training (Phase 2 specific - not used in Phase 1)
+# ============================================
+roi_margin: [16, 32, 32]
+min_roi_size: [32, 64, 64]
+
+# Teacher Forcing Schedule
+teacher_forcing_mode: step
+teacher_forcing_start_ratio: 1.0
+teacher_forcing_mid_ratio: 0.5
+teacher_forcing_end_ratio: 0.2
+
+# Positive Sampling
+pos_sample_ratio: 6.0
+force_positive_sampling: true
+
+# Organ Model
+organ_model_checkpoint: ""
+organ_confidence_threshold: 0.5
